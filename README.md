@@ -31,7 +31,9 @@ With Integrated Dynamics installed, you can craft the Logic Integration Panel. I
 
 ## 下载 / Download
 
-CurseForge 发布待完成。 / The CurseForge release is pending.
+[CurseForge 下载智子 0.1.0 / Download Zhizi 0.1.0](https://www.curseforge.com/minecraft/mc-mods/applied-energy-zhizi/files/10139635)
+
+首个文件正在审核，通过后开放下载。 / The first file will become downloadable after CurseForge approval.
 
 ## 构建 / Build
 
