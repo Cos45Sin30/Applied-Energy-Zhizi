@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_e2_08",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_e1_03"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_e1_04"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_e1_06"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_e1_10"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_e1_15"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_p1_05"
+    }
+  ],
+  "requiredCompute": 128,
+  "durationTicks": 160,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_e2_08",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_INTEGRATED",
+    "rationale": "材料、强度、设计与焊接组织承压边界，静液压力和安全工程连接载荷及失效控制。"
+  }
+}

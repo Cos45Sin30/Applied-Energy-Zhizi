@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_p2_13",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_p1_19"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p1_18"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_p1_15"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_p1_13"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m1_23"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_e1_13"
+    }
+  ],
+  "requiredCompute": 128,
+  "durationTicks": 160,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_p2_13",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_INTEGRATED",
+    "rationale": "原子与静电、电路和电子器件提供载流子背景，热力学及概率支撑能带占据的课程内桥梁。"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_ms_01",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_mp_01"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_m2_01"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_m3_02"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m3_06"
+    }
+  ],
+  "requiredCompute": 2048,
+  "durationTicks": 600,
+  "memoryRU": 4,
+  "resultType": "zhizi:books/limitism/book_ms_01",
+  "curriculum": {
+    "class": "MILLENNIUM",
+    "band": "MILLENNIUM_CORE",
+    "rationale": "game-fiction: 必须包含对应P与NP问题；目录缺少高级复杂度专册，以抽象代数的代数计算、表示论的对称性和范畴语言的可组合归约组织已有游戏复杂度破解框架；不声称解决现实P与NP。"
+  }
+}

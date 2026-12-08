@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_ms_06",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_mp_06"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p2_02"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_p2_07"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m2_10"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m2_04"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_m2_02"
+    },
+    {
+      "position": 6,
+      "type": "zhizi:books/limitism/book_m2_05"
+    },
+    {
+      "position": 7,
+      "type": "zhizi:books/limitism/book_m2_11"
+    }
+  ],
+  "requiredCompute": 3072,
+  "durationTicks": 900,
+  "memoryRU": 6,
+  "resultType": "zhizi:books/limitism/book_ms_06",
+  "curriculum": {
+    "class": "MILLENNIUM",
+    "band": "MILLENNIUM_EXTENDED",
+    "rationale": "game-fiction: 对应流体问题由连续介质和耗散主题建立模型，PDE、函数空间、实分析、测度及频率估计组织游戏受控流场学说；不依赖未来中子阶段书或声称现实光滑性证明。"
+  }
+}

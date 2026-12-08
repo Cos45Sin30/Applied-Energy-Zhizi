@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_e3_10",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_p2_20"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_m2_08"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_m2_09"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_e2_19"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_e2_18"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_e2_15"
+    }
+  ],
+  "requiredCompute": 768,
+  "durationTicks": 320,
+  "memoryRU": 3,
+  "resultType": "zhizi:books/limitism/book_e3_10",
+  "curriculum": {
+    "class": "TIER3",
+    "band": "B3_INTEGRATED",
+    "rationale": "game-fiction: 时空几何和拓扑连接假想空间接口，计算工程、可靠性与机器人提供结构及装配主题；不要求超时空特殊系列或其他三级书。"
+  }
+}

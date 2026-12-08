@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LEL",
+    "ICA",
+    "LPL"
+  ],
+  "key": {
+    "L": {
+      "item": "ae2:fluix_glass_cable"
+    },
+    "E": {
+      "item": "ae2:engineering_processor"
+    },
+    "I": {
+      "item": "ae2:interface"
+    },
+    "C": {
+      "item": "ae2:crafting_unit"
+    },
+    "A": {
+      "item": "ae2:annihilation_core"
+    },
+    "P": {
+      "item": "ae2:formation_core"
+    }
+  },
+  "result": {
+    "id": "zhizi:dispatcher",
+    "count": 1
+  }
+}

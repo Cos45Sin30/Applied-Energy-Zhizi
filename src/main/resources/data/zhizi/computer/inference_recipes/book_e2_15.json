@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_e2_15",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_e1_05"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_e1_06"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_e1_13"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_e1_14"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m1_08"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_m1_12"
+    },
+    {
+      "position": 6,
+      "type": "zhizi:books/limitism/book_m1_36"
+    }
+  ],
+  "requiredCompute": 128,
+  "durationTicks": 160,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_e2_15",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_INTEGRATED",
+    "rationale": "机构设计与电子、传感提供执行感知，线性代数和解析几何支撑位姿，最优化组织运动规划。"
+  }
+}

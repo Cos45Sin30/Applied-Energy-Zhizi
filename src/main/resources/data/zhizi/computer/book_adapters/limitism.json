@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "provider": "limitism_catalog_v1",
+  "modId": "limitism",
+  "catalog": "limitism:books.tsv",
+  "assets": "limitism:book_assets.json",
+  "itemNamespace": "limitism",
+  "typePrefix": "zhizi:books/limitism/",
+  "itemModel": "limitism:models/item/{id}.json",
+  "coverTextureField": "cover",
+  "motifCrop": {
+    "x": 12,
+    "y": 12,
+    "width": 40,
+    "height": 40
+  },
+  "coverSize": 64,
+  "componentPolicy": "registry_identity",
+  "acceptAllTiers": true
+}

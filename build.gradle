@@ -1,0 +1,147 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.143'
+}
+
+version = mod_version
+group = mod_group_id
+base { archivesName = 'Applied-Energy-Zhizi' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    maven { url = 'https://libraries.minecraft.net/' }
+    maven { url = 'https://neoforged.forgecdn.net/releases' }
+    maven { url = 'https://neoforged.forgecdn.net/mojang-meta' }
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+    maven {
+        url = 'https://maven.blamejared.com'
+        content { includeGroup 'mezz.jei' }
+    }
+    mavenCentral()
+}
+
+dependencies {
+    compileOnly 'maven.modrinth:ae2:19.2.20'
+    compileOnly 'maven.modrinth:mekanism:10.7.19.85'
+    compileOnly 'mezz.jei:jei-1.21.1-common-api:19.64.0.455'
+    compileOnly 'mezz.jei:jei-1.21.1-neoforge-api:19.64.0.455'
+    runtimeOnly 'maven.modrinth:ae2:19.2.20'
+    runtimeOnly 'maven.modrinth:guideme:21.1.22'
+}
+
+neoForge {
+    version = neo_version
+    mods { zhizi { sourceSet sourceSets.main } }
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+tasks.named('check') { dependsOn 'validateZhiziResources' }
+
+tasks.register('validateZhiziResources') {
+    inputs.files(fileTree('src/main/resources') { include '**/*.json', '**/*.png' })
+    doLast {
+        def root = file('src/main/resources')
+        def parsed = [:]
+        fileTree(root).matching { include '**/*.json' }.each { source ->
+            parsed[source.canonicalPath] = new groovy.json.JsonSlurper().parse(source)
+        }
+        def own = { String ref, String folder, String extension ->
+            if (ref.startsWith('zhizi:')) {
+                def resolved = new File(root, 'assets/zhizi/' + folder + '/' + ref.substring(6) + extension)
+                if (!resolved.isFile()) throw new GradleException('Missing resource: ' + ref + ' (' + folder + ')')
+            }
+        }
+        fileTree(new File(root, 'assets/zhizi/models')).matching { include '**/*.json' }.each { source ->
+            def model = parsed[source.canonicalPath]
+            if (model.parent) own(model.parent as String, 'models', '.json')
+            (model.textures ?: [:]).values().each { value ->
+                if (!(value as String).startsWith('#')) own(value as String, 'textures', '.png')
+                if ((value as String).startsWith('zhizi:offline/')) {
+                    def atlasFile = new File(root, 'assets/minecraft/atlases/blocks.json')
+                    def atlas = parsed[atlasFile.canonicalPath]
+                    if (!atlas?.sources?.any { it.type == 'minecraft:directory' && it.source == 'offline' && it.prefix == 'offline/' })
+                        throw new GradleException('Offline model textures exist but are not registered in the block atlas: ' + value)
+                }
+            }
+            (model.elements ?: []).each { element -> element.faces.values().each { face ->
+                String texture = face.texture
+                int depth = 0
+                while (texture.startsWith('#')) {
+                    if (++depth > 16 || !model.textures?.containsKey(texture.substring(1))) throw new GradleException('Invalid texture alias in ' + source)
+                    texture = model.textures[texture.substring(1)]
+                }
+                own(texture, 'textures', '.png')
+            } }
+        }
+        ['dispatcher', 'logic_interface', 'dispatch_panel'].each { id ->
+            def states = parsed[new File(root, 'assets/zhizi/blockstates/' + id + '.json').canonicalPath]
+            if (states?.variants?.size() != 48) throw new GradleException('Expected 24 orientations x2 channel states for ' + id)
+            states.variants.values().each { own(it.model as String, 'models', '.json') }
+            if (id in ['dispatcher', 'logic_interface', 'dispatch_panel']) {
+                ['north','south','west','east','up','down'].each { facing ->
+                    (0..3).each { roll ->
+                        def key = "facing=${facing},roll=${roll},online="
+                        def online = states.variants[key + 'true']
+                        def offline = states.variants[key + 'false']
+                        if (!online || !offline || !offline.model.startsWith('zhizi:offline/') || online.model.startsWith('zhizi:offline/'))
+                            throw new GradleException('Expected bright and dark models: ' + id + ' ' + key)
+                    }
+                }
+            }
+            if (!new File(root, 'data/zhizi/loot_table/blocks/' + id + '.json').isFile()) throw new GradleException('Missing loot: ' + id)
+        }
+        def computers = ['computer_case', 'integrated_computer_np', 'integrated_computer_bp', 'integrated_computer_dp', 'integrated_computer_zmp', 'book_ingestor', 'display_panel', 'overclock_inference']
+        def computerHardware = ['cpu', 'ram', 'gpu', 'sound_card'].collectMany { kind -> ['np', 'bp', 'dp', 'zmp'].collect { stage -> kind + '_' + stage } } + ['hdd_np', 'flash_bp', 'topology_dp', 'topology_zmp', 'fan_np']
+        computers.each { id ->
+            def states = parsed[new File(root, 'assets/zhizi/blockstates/' + id + '.json').canonicalPath]
+            if (states?.variants?.keySet() != ['north','south','east','west','up','down'].collectMany { face -> ['true','false'].collect { 'facing=' + face + ',online=' + it } }.toSet()) throw new GradleException('Expected six facing x2 channel variants for computer ' + id)
+            states.variants.values().each { own(it.model as String, 'models', '.json') }
+            if (!new File(root, 'data/zhizi/loot_table/blocks/' + id + '.json').isFile()) throw new GradleException('Missing computer loot: ' + id)
+        }
+        def intelligent = parsed[new File(root, 'data/zhizi/tags/item/intelligent_technology.json').canonicalPath]
+        ['display_panel_part','dispatch_panel_part'].each { id ->
+            if (!intelligent?.values?.contains('zhizi:' + id)) throw new GradleException('Missing panel technology tag: ' + id)
+        }
+        (computers + computerHardware).each { id ->
+            own('zhizi:item/' + id, 'models', '.json')
+            if (!intelligent?.values?.contains('zhizi:' + id)) throw new GradleException('Missing explicit intelligent-technology declaration: ' + id)
+            def developmentRecipe = new File(root, 'data/zhizi/recipe/computer_dev/' + id + '.json')
+            if (id in ['integrated_computer_np', 'integrated_computer_bp']) {
+                if (developmentRecipe.isFile()) throw new GradleException('Retired low-stage chassis must not have survival recipe: ' + id)
+            } else {
+                if (!developmentRecipe.isFile()) throw new GradleException('Missing computer acquisition recipe: ' + id)
+                def recipe = parsed[developmentRecipe.canonicalPath]
+                if (!recipe['neoforge:conditions']?.any { it.type == 'neoforge:mod_loaded' && it.modid == 'limitism' }) throw new GradleException('Missing optional Limitism condition: ' + id)
+                if (id in ['computer_case', 'integrated_computer_dp', 'integrated_computer_zmp']) {
+                    def center = recipe.pattern[1][1] as String
+                    def expected = id == 'integrated_computer_zmp' ? 'limitism:tungsten_steel_frame' : 'limitism:stainless_steel_frame'
+                    if (recipe.key[center]?.item != expected) throw new GradleException('Wrong stage frame at recipe center: ' + id)
+                }
+            }
+        }
+        ['np','bp','dp','zmp'].each { stage ->
+            def declaration = parsed[new File(root, 'data/zhizi/tags/item/stages/' + stage + '.json').canonicalPath]
+            (computers + computerHardware).findAll { it.endsWith('_' + stage) }.each { id ->
+                if (!declaration?.values?.contains('zhizi:' + id)) throw new GradleException('Missing explicit computer stage: ' + id)
+            }
+        }
+        ['dispatcher', 'logic_interface', 'dispatch_panel', 'logic_wrench'].each { id ->
+            if (!new File(root, 'data/zhizi/recipe/' + id + '.json').isFile()) throw new GradleException('Missing development recipe: ' + id)
+        }
+    }
+}
+processResources {
+    def props = [minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
+                 neo_version: neo_version, loader_version_range: loader_version_range,
+                 mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
+                 mod_authors: mod_authors]
+    inputs.properties props
+    filteringCharset = 'UTF-8'
+    filesMatching('META-INF/neoforge.mods.toml') { expand props }
+}
+
+tasks.named('jar') {
+    from(files('LICENSE', 'ASSET-LICENSE.md')) { into 'META-INF' }
+}

@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "status": "PLAN_DEFAULT",
+  "profiles": [
+    {"id":"zhizi:cpu_np","kind":"CPU","stage":"NP","inferenceCompute":64,"maxDataTypes":0,"memoryRU":0,"features":[],"scoreLimit":0,"appearance":"zhizi:cpu_np"},
+    {"id":"zhizi:cpu_bp","kind":"CPU","stage":"BP","inferenceCompute":256,"maxDataTypes":0,"memoryRU":0,"features":[],"scoreLimit":0,"appearance":"zhizi:cpu_bp"},
+    {"id":"zhizi:cpu_dp","kind":"CPU","stage":"DP","inferenceCompute":1024,"maxDataTypes":0,"memoryRU":0,"features":[],"scoreLimit":0,"appearance":"zhizi:cpu_dp"},
+    {"id":"zhizi:cpu_zmp","kind":"CPU","stage":"ZMP","inferenceCompute":4096,"maxDataTypes":0,"memoryRU":0,"features":[],"scoreLimit":0,"appearance":"zhizi:cpu_zmp"},
+    {"id":"zhizi:ram_np","kind":"RAM","stage":"NP","inferenceCompute":0,"maxDataTypes":0,"memoryRU":4,"features":[],"scoreLimit":0,"appearance":"zhizi:ram_np"},
+    {"id":"zhizi:ram_bp","kind":"RAM","stage":"BP","inferenceCompute":0,"maxDataTypes":0,"memoryRU":16,"features":[],"scoreLimit":0,"appearance":"zhizi:ram_bp"},
+    {"id":"zhizi:ram_dp","kind":"RAM","stage":"DP","inferenceCompute":0,"maxDataTypes":0,"memoryRU":64,"features":[],"scoreLimit":0,"appearance":"zhizi:ram_dp"},
+    {"id":"zhizi:ram_zmp","kind":"RAM","stage":"ZMP","inferenceCompute":0,"maxDataTypes":0,"memoryRU":256,"features":[],"scoreLimit":0,"appearance":"zhizi:ram_zmp"},
+    {"id":"zhizi:hdd_np","kind":"DISK","stage":"NP","inferenceCompute":0,"maxDataTypes":64,"memoryRU":0,"features":[],"scoreLimit":0,"appearance":"zhizi:hdd_np"},
+    {"id":"zhizi:flash_bp","kind":"DISK","stage":"BP","inferenceCompute":0,"maxDataTypes":256,"memoryRU":0,"features":[],"scoreLimit":0,"appearance":"zhizi:flash_bp"},
+    {"id":"zhizi:topology_dp","kind":"DISK","stage":"DP","inferenceCompute":0,"maxDataTypes":1024,"memoryRU":0,"features":[],"scoreLimit":0,"appearance":"zhizi:topology_dp"},
+    {"id":"zhizi:topology_zmp","kind":"DISK","stage":"ZMP","inferenceCompute":0,"maxDataTypes":1024,"memoryRU":0,"features":[],"scoreLimit":0,"appearance":"zhizi:topology_zmp"},
+    {"id":"zhizi:gpu_np","kind":"GPU","stage":"NP","inferenceCompute":0,"maxDataTypes":0,"memoryRU":0,"features":[],"scoreLimit":0,"appearance":"zhizi:gpu_np"},
+    {"id":"zhizi:gpu_bp","kind":"GPU","stage":"BP","inferenceCompute":0,"maxDataTypes":0,"memoryRU":0,"features":[],"scoreLimit":0,"appearance":"zhizi:gpu_bp"},
+    {"id":"zhizi:gpu_dp","kind":"GPU","stage":"DP","inferenceCompute":0,"maxDataTypes":0,"memoryRU":0,"features":[],"scoreLimit":0,"appearance":"zhizi:gpu_dp"},
+    {"id":"zhizi:gpu_zmp","kind":"GPU","stage":"ZMP","inferenceCompute":0,"maxDataTypes":0,"memoryRU":0,"features":[],"scoreLimit":0,"appearance":"zhizi:gpu_zmp"},
+    {"id":"zhizi:sound_card_np","kind":"SOUND_CARD","stage":"NP","inferenceCompute":0,"maxDataTypes":0,"memoryRU":0,"features":["zhizi:score"],"scoreLimit":64,"appearance":"zhizi:sound_card_np"},
+    {"id":"zhizi:sound_card_bp","kind":"SOUND_CARD","stage":"BP","inferenceCompute":0,"maxDataTypes":0,"memoryRU":0,"features":["zhizi:score"],"scoreLimit":256,"appearance":"zhizi:sound_card_bp"},
+    {"id":"zhizi:sound_card_dp","kind":"SOUND_CARD","stage":"DP","inferenceCompute":0,"maxDataTypes":0,"memoryRU":0,"features":["zhizi:score"],"scoreLimit":1024,"appearance":"zhizi:sound_card_dp"},
+    {"id":"zhizi:sound_card_zmp","kind":"SOUND_CARD","stage":"ZMP","inferenceCompute":0,"maxDataTypes":0,"memoryRU":0,"features":["zhizi:score"],"scoreLimit":4096,"appearance":"zhizi:sound_card_zmp"},
+    {"id":"zhizi:fan_np","kind":"FAN","stage":"NP","inferenceCompute":0,"maxDataTypes":0,"memoryRU":0,"features":[],"scoreLimit":0,"appearance":"zhizi:fan_np"}
+  ],
+  "integratedPlanDefaults": [
+    {"stage":"NP","inferenceCompute":64,"maxDataTypes":64,"memoryRU":4},
+    {"stage":"BP","inferenceCompute":256,"maxDataTypes":256,"memoryRU":16},
+    {"stage":"DP","inferenceCompute":1024,"maxDataTypes":1024,"memoryRU":64},
+    {"stage":"ZMP","inferenceCompute":4096,"maxDataTypes":1024,"memoryRU":256}
+  ]
+}

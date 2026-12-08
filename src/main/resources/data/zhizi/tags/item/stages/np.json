@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "zhizi:integrated_computer_np",
+    "zhizi:cpu_np",
+    "zhizi:ram_np",
+    "zhizi:gpu_np",
+    "zhizi:sound_card_np",
+    "zhizi:hdd_np",
+    "zhizi:fan_np"
+  ]
+}

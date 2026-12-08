@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_e2_06",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_p1_13"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p1_14"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_p1_06"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_e1_11"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_e1_03"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_m1_17"
+    }
+  ],
+  "requiredCompute": 128,
+  "durationTicks": 160,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_e2_06",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_INTEGRATED",
+    "rationale": "组分热力学、分子运动与流体传递连接分离原理，材料、设备输送及积分守恒组织提纯流程；相平衡与化学内容为目录压缩桥梁。"
+  }
+}

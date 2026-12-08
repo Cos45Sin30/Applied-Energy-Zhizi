@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_e2_07",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_p1_12"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p1_13"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_p1_06"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_e1_03"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_e1_06"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_e1_10"
+    }
+  ],
+  "requiredCompute": 128,
+  "durationTicks": 160,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_e2_07",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_INTEGRATED",
+    "rationale": "热量、热力学及流动支撑换热，材料、机械设计与焊接连接结构和接头的可制造性。"
+  }
+}

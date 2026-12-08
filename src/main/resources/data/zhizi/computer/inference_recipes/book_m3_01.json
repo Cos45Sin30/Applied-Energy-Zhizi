@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_m3_01",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_m2_01"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_m2_06"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_m2_08"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m2_09"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m2_03"
+    }
+  ],
+  "requiredCompute": 768,
+  "durationTicks": 320,
+  "memoryRU": 3,
+  "resultType": "zhizi:books/limitism/book_m3_01",
+  "curriculum": {
+    "class": "TIER3",
+    "band": "B3_INTEGRATED",
+    "rationale": "抽象代数及数域提供方程与理想，微分几何、拓扑及复分析组织解集的局部和整体结构；不要求先有其他三级书。"
+  }
+}

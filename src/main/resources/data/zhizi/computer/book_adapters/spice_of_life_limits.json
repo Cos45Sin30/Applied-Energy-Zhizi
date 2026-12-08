@@ -1,0 +1,15 @@
+{
+  "schema":1,
+  "provider":"limitism_catalog_v1",
+  "modId":"spice_of_life_limits",
+  "catalog":"spice_of_life_limits:books.tsv",
+  "assets":"spice_of_life_limits:book_assets.json",
+  "itemNamespace":"spice_of_life_limits",
+  "typePrefix":"zhizi:books/spice_of_life_limits/",
+  "itemModel":"spice_of_life_limits:models/item/{id}.json",
+  "coverTextureField":"cover",
+  "motifCrop":{"x":12,"y":12,"width":40,"height":40},
+  "coverSize":64,
+  "componentPolicy":"registry_identity",
+  "acceptAllTiers":true
+}

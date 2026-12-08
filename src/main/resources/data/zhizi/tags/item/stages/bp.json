@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "zhizi:integrated_computer_bp",
+    "zhizi:cpu_bp",
+    "zhizi:ram_bp",
+    "zhizi:gpu_bp",
+    "zhizi:sound_card_bp",
+    "zhizi:flash_bp"
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_e3_01",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_e2_16"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_e2_17"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_e2_18"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_e2_19"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_e2_10"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_e2_09"
+    }
+  ],
+  "requiredCompute": 768,
+  "durationTicks": 320,
+  "memoryRU": 3,
+  "resultType": "zhizi:books/limitism/book_e3_01",
+  "curriculum": {
+    "class": "TIER3",
+    "band": "B3_INTEGRATED",
+    "rationale": "精密加工、表面与可靠性结合计算机辅助设计，并用低温及真空工程提供极端环境约束，组织极限制造方案。"
+  }
+}

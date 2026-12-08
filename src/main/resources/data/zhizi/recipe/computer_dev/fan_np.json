@@ -1,0 +1,27 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "limitism"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " P ",
+    "PCP",
+    " P "
+  ],
+  "key": {
+    "P": {
+      "item": "limitism:steel_plate"
+    },
+    "C": {
+      "item": "limitism:coil"
+    }
+  },
+  "result": {
+    "id": "zhizi:fan_np",
+    "count": 1
+  }
+}

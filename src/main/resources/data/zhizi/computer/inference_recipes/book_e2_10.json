@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_e2_10",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_p1_12"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p1_13"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_p1_14"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_e1_03"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_e1_06"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_e1_15"
+    }
+  ],
+  "requiredCompute": 128,
+  "durationTicks": 160,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_e2_10",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_INTEGRATED",
+    "rationale": "热学与热力学组织制冷、绝热和物态处理，分子背景及材料、设计、安全支撑低温设备。"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_p3_02",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_p2_10"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p2_05"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_p2_19"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m2_04"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m2_10"
+    }
+  ],
+  "requiredCompute": 768,
+  "durationTicks": 320,
+  "memoryRU": 3,
+  "resultType": "zhizi:books/limitism/book_p3_02",
+  "curriculum": {
+    "class": "TIER3",
+    "band": "B3_INTEGRATED",
+    "rationale": "量子态、电磁场及相对论共同连接带电粒子与电磁场的量子相互作用；场论桥梁在三级课程内组织，不强制其他三级先修。"
+  }
+}

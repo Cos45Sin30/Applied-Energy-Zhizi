@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_m2_04",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_m1_08"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_m1_09"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_m1_33"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m1_20"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m1_22"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_m1_17"
+    }
+  ],
+  "requiredCompute": 128,
+  "durationTicks": 160,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_m2_04",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_INTEGRATED",
+    "rationale": "将向量空间、矩阵算子与度量完备性推广到函数空间，级数和微积分提供收敛及积分实例；按一级到二级压缩分析桥梁。"
+  }
+}

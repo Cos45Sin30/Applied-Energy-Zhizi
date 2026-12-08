@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "LPC",
+    " G "
+  ],
+  "key": {
+    "P": {
+      "item": "zhizi:dispatch_panel_part"
+    },
+    "L": {
+      "item": "ae2:logic_processor"
+    },
+    "C": {
+      "item": "ae2:calculation_processor"
+    },
+    "G": {
+      "item": "minecraft:lime_dye"
+    }
+  },
+  "result": {
+    "id": "zhizi:logic_integration_panel",
+    "count": 1
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "integrateddynamics"
+    }
+  ]
+}

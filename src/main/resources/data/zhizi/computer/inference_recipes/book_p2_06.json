@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_p2_06",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_p1_13"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p1_14"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_m1_23"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m1_25"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m1_17"
+    }
+  ],
+  "requiredCompute": 64,
+  "durationTicks": 100,
+  "memoryRU": 1,
+  "resultType": "zhizi:books/limitism/book_p2_06",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_CORE",
+    "rationale": "热力学与分子动理论通过概率、微观态计数及积分连接宏观状态量。"
+  }
+}

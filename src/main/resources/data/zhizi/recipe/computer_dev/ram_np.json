@@ -1,0 +1,32 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "limitism"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "QPQ",
+    "WCW"
+  ],
+  "key": {
+    "Q": {
+      "item": "ae2:certus_quartz_crystal"
+    },
+    "P": {
+      "item": "limitism:steel_plate"
+    },
+    "W": {
+      "item": "limitism:copper_wire"
+    },
+    "C": {
+      "item": "limitism:coil"
+    }
+  },
+  "result": {
+    "id": "zhizi:ram_np",
+    "count": 1
+  }
+}

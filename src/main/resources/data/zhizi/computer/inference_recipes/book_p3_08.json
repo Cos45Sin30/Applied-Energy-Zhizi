@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_p3_08",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_p2_17"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p2_11"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_p2_25"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_p2_02"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m2_10"
+    }
+  ],
+  "requiredCompute": 768,
+  "durationTicks": 320,
+  "memoryRU": 3,
+  "resultType": "zhizi:books/limitism/book_p3_08",
+  "curriculum": {
+    "class": "TIER3",
+    "band": "B3_INTEGRATED",
+    "rationale": "game-fiction: 核结构、量子统计与低温主题提供假想中子超流背景，连续介质和PDE组织集体行为；不要求未来时间系列书。"
+  }
+}

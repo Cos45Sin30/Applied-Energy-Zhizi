@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_e2_19",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_e1_01"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_e1_04"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_e1_06"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m1_34"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m1_35"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_m1_40"
+    },
+    {
+      "position": 6,
+      "type": "zhizi:books/limitism/book_m1_36"
+    }
+  ],
+  "requiredCompute": 128,
+  "durationTicks": 160,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_e2_19",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_INTEGRATED",
+    "rationale": "制图与工程模型结合数值计算、线性求解、建模及优化，形成设计分析和工程验证流程。"
+  }
+}

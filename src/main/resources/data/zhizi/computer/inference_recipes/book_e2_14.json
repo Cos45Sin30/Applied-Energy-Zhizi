@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_e2_14",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_e1_05"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_e1_06"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_e1_12"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_e1_13"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_e1_14"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_m1_19"
+    }
+  ],
+  "requiredCompute": 128,
+  "durationTicks": 160,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_e2_14",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_INTEGRATED",
+    "rationale": "机构、机械设计、电工和电子接口结合传感及演化模型，组织协调工作的机电反馈系统。"
+  }
+}

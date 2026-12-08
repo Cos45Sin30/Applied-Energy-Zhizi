@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_p3_07",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_p2_10"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p2_15"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_p2_21"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m2_11"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m2_10"
+    }
+  ],
+  "requiredCompute": 768,
+  "durationTicks": 320,
+  "memoryRU": 3,
+  "resultType": "zhizi:books/limitism/book_p3_07",
+  "curriculum": {
+    "class": "TIER3",
+    "band": "B3_INTEGRATED",
+    "rationale": "game-fiction: 以量子相干、超导和激光的相位实例配合频率分析及场方程，组织已有电子压相位场模型；不是现实科学定论。"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_m3_02",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_m2_01"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_m2_04"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_m2_11"
+    }
+  ],
+  "requiredCompute": 512,
+  "durationTicks": 240,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_m3_02",
+  "curriculum": {
+    "class": "TIER3",
+    "band": "B3_CORE",
+    "rationale": "抽象代数携带群与一级线性代数的先修，泛函分析提供线性算子，调和分析提供对称作用的分解主题。"
+  }
+}

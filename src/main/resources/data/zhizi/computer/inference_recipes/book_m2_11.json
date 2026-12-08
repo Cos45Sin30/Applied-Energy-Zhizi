@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_m2_11",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_m1_20"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_m1_21"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_m1_17"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m1_18"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m1_08"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_p1_08"
+    }
+  ],
+  "requiredCompute": 128,
+  "durationTicks": 160,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_m2_11",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_INTEGRATED",
+    "rationale": "级数、复指数和积分支撑频率分解，线性叠加及波动提供傅里叶主题的物理实例。"
+  }
+}

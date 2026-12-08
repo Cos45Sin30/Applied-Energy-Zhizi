@@ -1,0 +1,48 @@
+modLoader = "javafml"
+loaderVersion = "${loader_version_range}"
+license = "${mod_license}"
+issueTrackerURL = "https://github.com/Cos45Sin30/Applied-Energy-Zhizi/issues"
+
+[[mods]]
+modId = "${mod_id}"
+version = "${mod_version}"
+displayName = "${mod_name}"
+authors = "${mod_authors}"
+logoFile = "zhizi-logo.png"
+displayURL = "https://github.com/Cos45Sin30/Applied-Energy-Zhizi"
+description = '''
+智子是 AE2 的自动化附属。用 ME 调配器、逻辑接口和逻辑调配面板按频道配置机器之间的资源流转和红石控制。频道与设备的布局参考 XNet。
+安装超级工厂管理器（SFM）后，可导入支持的脚本并使用标签枪绑定设备。
+安装集成动力后，可合成逻辑集成面板，编写变量和规则并存入调配卡。
+
+Zhizi adds channel-based machine automation to AE2. Use an ME Dispatcher, Logic Interfaces and a Dispatch Panel to route resources and control redstone. The device-and-channel layout draws on XNet.
+With Super Factory Manager installed, import supported scripts and bind devices with a Label Gun.
+With Integrated Dynamics installed, craft the Logic Integration Panel and encode variables and rules on Dispatch Cards.
+'''
+
+[[mixins]]
+config = "zhizi.client.mixins.json"
+
+[[mixins]]
+config = "zhizi.logic.mixins.json"
+
+[[dependencies.${mod_id}]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.244]"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "minecraft"
+type = "required"
+versionRange = "${minecraft_version_range}"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "ae2"
+type = "required"
+versionRange = "[19.2.20]"
+ordering = "AFTER"
+side = "BOTH"

@@ -1,0 +1,36 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "limitism"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GGG",
+    "WFW",
+    "PCP"
+  ],
+  "key": {
+    "G": {
+      "item": "ae2:quartz_glass"
+    },
+    "W": {
+      "item": "limitism:copper_wire"
+    },
+    "F": {
+      "item": "limitism:stainless_steel_frame"
+    },
+    "P": {
+      "item": "limitism:stainless_steel_plate"
+    },
+    "C": {
+      "item": "ae2:calculation_processor"
+    }
+  },
+  "result": {
+    "id": "zhizi:display_panel_part",
+    "count": 1
+  }
+}

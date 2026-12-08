@@ -1,0 +1,13 @@
+.gradle/
+build/
+out/
+run/
+runs/
+.idea/
+*.iml
+.vscode/
+# Dependencies, staging and evidence stay local; do not remove existing lab history.
+.dev-runtime/
+*.log
+hs_err_pid*
+replay_pid*

@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_m2_05",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_m1_01"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_m1_22"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_m1_17"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m1_20"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m1_23"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_m1_04"
+    }
+  ],
+  "requiredCompute": 128,
+  "durationTicks": 160,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_m2_05",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_INTEGRATED",
+    "rationale": "集合、实数完备性与积分构成测度语言，级数处理可数可加性，概率提供测度实例。"
+  }
+}

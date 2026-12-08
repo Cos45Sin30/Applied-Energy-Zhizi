@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_e3_04",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_p2_10"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p2_15"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_p2_22"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_e2_12"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_e2_11"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_m2_11"
+    }
+  ],
+  "requiredCompute": 768,
+  "durationTicks": 320,
+  "memoryRU": 3,
+  "resultType": "zhizi:books/limitism/book_e3_04",
+  "curriculum": {
+    "class": "TIER3",
+    "band": "B3_INTEGRATED",
+    "rationale": "game-fiction: 量子相干、超导和光电接口结合功率转换、控制及频率分析，组织已有架空相位通道；不把相位电路宣称为现实技术。"
+  }
+}

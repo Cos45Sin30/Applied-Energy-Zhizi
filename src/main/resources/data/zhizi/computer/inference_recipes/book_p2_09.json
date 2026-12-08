@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_p2_09",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_p1_14"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p1_06"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_p1_13"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m1_11"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m1_18"
+    }
+  ],
+  "requiredCompute": 64,
+  "durationTicks": 100,
+  "memoryRU": 1,
+  "resultType": "zhizi:books/limitism/book_p2_09",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_CORE",
+    "rationale": "分子运动、流动和热力学共同给出扩散与迁移背景，向量场及多元微积分描述浓度通量。"
+  }
+}

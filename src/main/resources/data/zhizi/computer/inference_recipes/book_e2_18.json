@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_e2_18",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_e1_04"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_e1_03"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_e1_15"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m1_23"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m1_24"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_e1_02"
+    }
+  ],
+  "requiredCompute": 128,
+  "durationTicks": 160,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_e2_18",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_INTEGRATED",
+    "rationale": "工程强度、材料和安全结合概率统计与测量不确定性，组织载荷强度分布及失效概率。"
+  }
+}

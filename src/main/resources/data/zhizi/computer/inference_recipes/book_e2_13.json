@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_e2_13",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_e1_12"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p1_16"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_p1_17"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_p1_03"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_e1_05"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_e1_13"
+    }
+  ],
+  "requiredCompute": 128,
+  "durationTicks": 160,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_e2_13",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_INTEGRATED",
+    "rationale": "电磁作用和感应连接转矩，刚体与机构支撑机械负载，电工及电子器件组织驱动接口。"
+  }
+}

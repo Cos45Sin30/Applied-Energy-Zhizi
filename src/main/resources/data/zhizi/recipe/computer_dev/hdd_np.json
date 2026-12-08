@@ -1,0 +1,33 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "limitism"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "WQW",
+    "PCP"
+  ],
+  "key": {
+    "P": {
+      "item": "limitism:steel_plate"
+    },
+    "W": {
+      "item": "limitism:copper_wire"
+    },
+    "Q": {
+      "item": "ae2:certus_quartz_crystal"
+    },
+    "C": {
+      "item": "limitism:coil"
+    }
+  },
+  "result": {
+    "id": "zhizi:hdd_np",
+    "count": 1
+  }
+}

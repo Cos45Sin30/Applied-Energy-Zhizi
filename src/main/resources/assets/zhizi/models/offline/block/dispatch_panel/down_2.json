@@ -1,0 +1,10 @@
+{
+  "parent": "zhizi:block/dispatch_panel/down_2",
+  "textures": {
+    "front": "zhizi:offline/block/dispatch_panel_front",
+    "side": "zhizi:offline/block/dispatch_panel_side",
+    "primary": "zhizi:offline/block/dispatch_panel_primary",
+    "secondary": "zhizi:offline/block/dispatch_panel_secondary",
+    "target": "zhizi:offline/block/dispatch_panel_target"
+  }
+}

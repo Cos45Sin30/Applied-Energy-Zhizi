@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_e2_02",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_e1_03"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_e1_07"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_e1_01"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_e1_09"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_p1_06"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_p1_12"
+    }
+  ],
+  "requiredCompute": 64,
+  "durationTicks": 100,
+  "memoryRU": 1,
+  "resultType": "zhizi:books/limitism/book_e2_02",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_CORE",
+    "rationale": "材料与型腔设计、制造工艺结合熔体流动和热过程，连接充型、凝固与缺陷控制。"
+  }
+}

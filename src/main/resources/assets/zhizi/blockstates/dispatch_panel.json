@@ -1,0 +1,148 @@
+{
+  "variants": {
+    "facing=north,roll=0,online=true": {
+      "model": "zhizi:block/dispatch_panel/north_0"
+    },
+    "facing=north,roll=0,online=false": {
+      "model": "zhizi:offline/block/dispatch_panel/north_0"
+    },
+    "facing=north,roll=1,online=true": {
+      "model": "zhizi:block/dispatch_panel/north_1"
+    },
+    "facing=north,roll=1,online=false": {
+      "model": "zhizi:offline/block/dispatch_panel/north_1"
+    },
+    "facing=north,roll=2,online=true": {
+      "model": "zhizi:block/dispatch_panel/north_2"
+    },
+    "facing=north,roll=2,online=false": {
+      "model": "zhizi:offline/block/dispatch_panel/north_2"
+    },
+    "facing=north,roll=3,online=true": {
+      "model": "zhizi:block/dispatch_panel/north_3"
+    },
+    "facing=north,roll=3,online=false": {
+      "model": "zhizi:offline/block/dispatch_panel/north_3"
+    },
+    "facing=south,roll=0,online=true": {
+      "model": "zhizi:block/dispatch_panel/south_0"
+    },
+    "facing=south,roll=0,online=false": {
+      "model": "zhizi:offline/block/dispatch_panel/south_0"
+    },
+    "facing=south,roll=1,online=true": {
+      "model": "zhizi:block/dispatch_panel/south_1"
+    },
+    "facing=south,roll=1,online=false": {
+      "model": "zhizi:offline/block/dispatch_panel/south_1"
+    },
+    "facing=south,roll=2,online=true": {
+      "model": "zhizi:block/dispatch_panel/south_2"
+    },
+    "facing=south,roll=2,online=false": {
+      "model": "zhizi:offline/block/dispatch_panel/south_2"
+    },
+    "facing=south,roll=3,online=true": {
+      "model": "zhizi:block/dispatch_panel/south_3"
+    },
+    "facing=south,roll=3,online=false": {
+      "model": "zhizi:offline/block/dispatch_panel/south_3"
+    },
+    "facing=west,roll=0,online=true": {
+      "model": "zhizi:block/dispatch_panel/west_0"
+    },
+    "facing=west,roll=0,online=false": {
+      "model": "zhizi:offline/block/dispatch_panel/west_0"
+    },
+    "facing=west,roll=1,online=true": {
+      "model": "zhizi:block/dispatch_panel/west_1"
+    },
+    "facing=west,roll=1,online=false": {
+      "model": "zhizi:offline/block/dispatch_panel/west_1"
+    },
+    "facing=west,roll=2,online=true": {
+      "model": "zhizi:block/dispatch_panel/west_2"
+    },
+    "facing=west,roll=2,online=false": {
+      "model": "zhizi:offline/block/dispatch_panel/west_2"
+    },
+    "facing=west,roll=3,online=true": {
+      "model": "zhizi:block/dispatch_panel/west_3"
+    },
+    "facing=west,roll=3,online=false": {
+      "model": "zhizi:offline/block/dispatch_panel/west_3"
+    },
+    "facing=east,roll=0,online=true": {
+      "model": "zhizi:block/dispatch_panel/east_0"
+    },
+    "facing=east,roll=0,online=false": {
+      "model": "zhizi:offline/block/dispatch_panel/east_0"
+    },
+    "facing=east,roll=1,online=true": {
+      "model": "zhizi:block/dispatch_panel/east_1"
+    },
+    "facing=east,roll=1,online=false": {
+      "model": "zhizi:offline/block/dispatch_panel/east_1"
+    },
+    "facing=east,roll=2,online=true": {
+      "model": "zhizi:block/dispatch_panel/east_2"
+    },
+    "facing=east,roll=2,online=false": {
+      "model": "zhizi:offline/block/dispatch_panel/east_2"
+    },
+    "facing=east,roll=3,online=true": {
+      "model": "zhizi:block/dispatch_panel/east_3"
+    },
+    "facing=east,roll=3,online=false": {
+      "model": "zhizi:offline/block/dispatch_panel/east_3"
+    },
+    "facing=up,roll=0,online=true": {
+      "model": "zhizi:block/dispatch_panel/up_0"
+    },
+    "facing=up,roll=0,online=false": {
+      "model": "zhizi:offline/block/dispatch_panel/up_0"
+    },
+    "facing=up,roll=1,online=true": {
+      "model": "zhizi:block/dispatch_panel/up_1"
+    },
+    "facing=up,roll=1,online=false": {
+      "model": "zhizi:offline/block/dispatch_panel/up_1"
+    },
+    "facing=up,roll=2,online=true": {
+      "model": "zhizi:block/dispatch_panel/up_2"
+    },
+    "facing=up,roll=2,online=false": {
+      "model": "zhizi:offline/block/dispatch_panel/up_2"
+    },
+    "facing=up,roll=3,online=true": {
+      "model": "zhizi:block/dispatch_panel/up_3"
+    },
+    "facing=up,roll=3,online=false": {
+      "model": "zhizi:offline/block/dispatch_panel/up_3"
+    },
+    "facing=down,roll=0,online=true": {
+      "model": "zhizi:block/dispatch_panel/down_0"
+    },
+    "facing=down,roll=0,online=false": {
+      "model": "zhizi:offline/block/dispatch_panel/down_0"
+    },
+    "facing=down,roll=1,online=true": {
+      "model": "zhizi:block/dispatch_panel/down_1"
+    },
+    "facing=down,roll=1,online=false": {
+      "model": "zhizi:offline/block/dispatch_panel/down_1"
+    },
+    "facing=down,roll=2,online=true": {
+      "model": "zhizi:block/dispatch_panel/down_2"
+    },
+    "facing=down,roll=2,online=false": {
+      "model": "zhizi:offline/block/dispatch_panel/down_2"
+    },
+    "facing=down,roll=3,online=true": {
+      "model": "zhizi:block/dispatch_panel/down_3"
+    },
+    "facing=down,roll=3,online=false": {
+      "model": "zhizi:offline/block/dispatch_panel/down_3"
+    }
+  }
+}

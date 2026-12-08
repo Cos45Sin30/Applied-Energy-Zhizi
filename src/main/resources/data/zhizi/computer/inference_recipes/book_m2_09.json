@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_m2_09",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_m1_32"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_m1_29"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_m1_08"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m1_01"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m1_04"
+    }
+  ],
+  "requiredCompute": 128,
+  "durationTicks": 160,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_m2_09",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_INTEGRATED",
+    "rationale": "拓扑空间和连续变形借助群、线性结构及证明方法组织为基本群与同调入门。"
+  }
+}

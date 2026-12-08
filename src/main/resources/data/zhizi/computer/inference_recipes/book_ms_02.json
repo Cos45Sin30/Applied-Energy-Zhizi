@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_ms_02",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_mp_02"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_m2_07"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_m2_03"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m2_11"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m3_03"
+    }
+  ],
+  "requiredCompute": 2048,
+  "durationTicks": 600,
+  "memoryRU": 4,
+  "resultType": "zhizi:books/limitism/book_ms_02",
+  "curriculum": {
+    "class": "MILLENNIUM",
+    "band": "MILLENNIUM_CORE",
+    "rationale": "game-fiction: 对应黎曼问题、解析数论与复分析定位ζ函数，调和分析及算子代数组织目录中已有架空谱结构；非现实黎曼猜想证明。"
+  }
+}

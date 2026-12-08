@@ -1,0 +1,6 @@
+{
+  "parent": "zhizi:part/display_panel",
+  "textures": {
+    "front": "zhizi:offline/block/display_terminal_face"
+  }
+}

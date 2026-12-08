@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_e2_01",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_e1_03"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_e1_09"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_e1_07"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_p1_13"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_p1_14"
+    }
+  ],
+  "requiredCompute": 128,
+  "durationTicks": 160,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_e2_01",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_INTEGRATED",
+    "rationale": "材料、热处理和制造连接金属提取及组织控制，热力学与分子运动提供过程背景；目录无化学专册，相关化学原理为课程内桥梁。"
+  }
+}

@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"zhizi:integrated_computer_dp"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

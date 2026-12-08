@@ -1,0 +1,11 @@
+{
+  "parent": "zhizi:block/logic_interface/down_2",
+  "textures": {
+    "particle": "zhizi:offline/block/logic_interface_side",
+    "side": "zhizi:offline/block/logic_interface_side",
+    "front": "zhizi:offline/block/logic_interface_front",
+    "primary": "zhizi:offline/block/logic_interface_primary",
+    "secondary": "zhizi:offline/block/logic_interface_secondary",
+    "target": "zhizi:offline/block/logic_interface_target"
+  }
+}

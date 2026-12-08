@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_e3_12",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_e2_19"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_e2_18"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_e2_11"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_e2_20"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_p2_10"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_m2_12"
+    },
+    {
+      "position": 6,
+      "type": "zhizi:books/limitism/book_m2_05"
+    }
+  ],
+  "requiredCompute": 768,
+  "durationTicks": 320,
+  "memoryRU": 3,
+  "resultType": "zhizi:books/limitism/book_e3_12",
+  "curriculum": {
+    "class": "TIER3",
+    "band": "B3_INTEGRATED",
+    "rationale": "game-fiction: 计算建模、可靠性、反馈自动化与量子测量、动力系统、概率测度提供黑箱观测和操作边界的语言，组织既有不可言说设定；不是现实科学理论。"
+  }
+}

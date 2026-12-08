@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_p2_15",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_p1_18"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p1_16"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_p1_19"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_p1_13"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_p1_08"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_m1_21"
+    }
+  ],
+  "requiredCompute": 128,
+  "durationTicks": 160,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_p2_15",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_INTEGRATED",
+    "rationale": "电阻、磁场、原子和热力学提供现象，波动及复相位支撑零电阻、迈斯纳效应和量子相干的二级综合入门。"
+  }
+}

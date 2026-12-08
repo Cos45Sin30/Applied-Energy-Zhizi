@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_p2_10",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_p1_19"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p1_08"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_m1_08"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m1_21"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m1_19"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_m1_23"
+    }
+  ],
+  "requiredCompute": 128,
+  "durationTicks": 160,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_p2_10",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_INTEGRATED",
+    "rationale": "原子能级与波动连接态矢量、复振幅及演化方程，概率解释测量；以一级数学构造二级量子入门。"
+  }
+}

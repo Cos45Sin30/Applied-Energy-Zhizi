@@ -1,0 +1,28 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "limitism"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "zhizi:gpu_bp"
+    },
+    {
+      "item": "limitism:stainless_steel_plate"
+    },
+    {
+      "item": "limitism:copper_wire"
+    },
+    {
+      "item": "ae2:quartz_glass"
+    }
+  ],
+  "result": {
+    "id": "zhizi:gpu_dp",
+    "count": 1
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "parent": "zhizi:part/logic_interface",
+  "textures": {
+    "particle": "zhizi:block/logic_interface_front",
+    "front": "zhizi:offline/block/logic_interface_front",
+    "sides": "zhizi:offline/block/logic_interface_cable_stripes",
+    "sidesStatus": "zhizi:offline/block/logic_interface_cable_stripes",
+    "back": "zhizi:offline/block/logic_interface_cable_stripes"
+  }
+}

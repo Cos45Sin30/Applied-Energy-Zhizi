@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_p2_20",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_p1_01"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p1_02"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_p1_08"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_p1_11"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m1_18"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_m1_11"
+    },
+    {
+      "position": 6,
+      "type": "zhizi:books/limitism/book_m1_09"
+    },
+    {
+      "position": 7,
+      "type": "zhizi:books/limitism/book_m1_12"
+    },
+    {
+      "position": 8,
+      "type": "zhizi:books/limitism/book_m1_32"
+    }
+  ],
+  "requiredCompute": 128,
+  "durationTicks": 160,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_p2_20",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_INTEGRATED",
+    "rationale": "以运动和光传播连接等效原理，多元微积分、矩阵、几何及拓扑组织曲率入门；目录二级并列，狭义相对论和张量几何在此压缩为课程桥梁。"
+  }
+}

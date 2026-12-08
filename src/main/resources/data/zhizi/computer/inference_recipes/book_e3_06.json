@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_e3_06",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_p2_17"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p2_11"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_p2_12"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_e2_16"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_e2_18"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_e2_19"
+    }
+  ],
+  "requiredCompute": 768,
+  "durationTicks": 320,
+  "memoryRU": 3,
+  "resultType": "zhizi:books/limitism/book_e3_06",
+  "curriculum": {
+    "class": "TIER3",
+    "band": "B3_INTEGRATED",
+    "rationale": "game-fiction: 核结构、量子统计和晶格主题连接假想中子构件，精密制造、可靠性及计算工程组织构筑；无需未来时间系列。"
+  }
+}

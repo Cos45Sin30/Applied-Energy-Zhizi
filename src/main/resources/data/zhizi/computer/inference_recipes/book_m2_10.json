@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_m2_10",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_m1_18"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_m1_19"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_m1_11"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m1_20"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m1_08"
+    }
+  ],
+  "requiredCompute": 128,
+  "durationTicks": 160,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_m2_10",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_INTEGRATED",
+    "rationale": "由多元导数、常微分方程、场的微分运算与级数展开建立偏微分方程的基本求解语言。"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_e3_11",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_p2_19"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p2_20"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_e2_15"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_e2_20"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_e2_11"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_m2_12"
+    }
+  ],
+  "requiredCompute": 768,
+  "durationTicks": 320,
+  "memoryRU": 3,
+  "resultType": "zhizi:books/limitism/book_e3_11",
+  "curriculum": {
+    "class": "TIER3",
+    "band": "B3_INTEGRATED",
+    "rationale": "game-fiction: 相对论因果顺序提供问题背景，机器人、工业自动化、控制及动力系统组织已有超因果接口的游戏规则；不要求超因果特殊系列。"
+  }
+}

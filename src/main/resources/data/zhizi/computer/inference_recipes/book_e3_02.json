@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_e3_02",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_p2_02"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p2_05"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_p2_08"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m2_10"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_e2_19"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_e2_11"
+    }
+  ],
+  "requiredCompute": 768,
+  "durationTicks": 320,
+  "memoryRU": 3,
+  "resultType": "zhizi:books/limitism/book_e3_02",
+  "curriculum": {
+    "class": "TIER3",
+    "band": "B3_INTEGRATED",
+    "rationale": "连续介质、电磁和热传递在PDE与计算工程模型中耦合，控制工程组织多场反馈及设计。"
+  }
+}

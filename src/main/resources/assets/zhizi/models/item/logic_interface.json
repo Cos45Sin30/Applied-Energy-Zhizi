@@ -1,0 +1,9 @@
+{
+  "parent": "ae2:item/cable_interface",
+  "textures": {
+    "front": "zhizi:block/logic_interface_front",
+    "sides": "zhizi:block/logic_interface_cable_stripes",
+    "back": "zhizi:block/logic_interface_cable_stripes"
+  },
+  "display": { "gui": { "rotation": [20, 205, 0], "translation": [0, 0, 0], "scale": [1, 1, 1] } }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "zhizi:item/computer/sound_card_dp"
+  }
+}

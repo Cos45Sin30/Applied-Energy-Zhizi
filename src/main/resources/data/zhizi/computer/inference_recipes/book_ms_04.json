@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_ms_04",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_mp_04"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_m3_04"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_m2_08"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m2_10"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m2_02"
+    }
+  ],
+  "requiredCompute": 2048,
+  "durationTicks": 600,
+  "memoryRU": 4,
+  "resultType": "zhizi:books/limitism/book_ms_04",
+  "curriculum": {
+    "class": "MILLENNIUM",
+    "band": "MILLENNIUM_CORE",
+    "rationale": "对应庞加莱问题与三维流形主题，微分几何、偏微分方程和实分析支撑几何流的教学整理；现实庞加莱猜想已解，配方不等于复现完整证明。"
+  }
+}

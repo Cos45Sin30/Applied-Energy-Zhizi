@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_p2_17",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_p1_19"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p1_02"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_p1_15"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m1_23"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m1_19"
+    }
+  ],
+  "requiredCompute": 128,
+  "durationTicks": 160,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_p2_17",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_INTEGRATED",
+    "rationale": "原子结构、力学与电相互作用提供核模型出发点，概率及演化方程引入衰变和核反应。"
+  }
+}

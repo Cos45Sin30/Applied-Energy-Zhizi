@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_m2_07",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_m1_05"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_m1_06"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_m1_17"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m1_20"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m1_21"
+    }
+  ],
+  "requiredCompute": 128,
+  "durationTicks": 160,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_m2_07",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_INTEGRATED",
+    "rationale": "把整数与算术函数问题连接到级数、复函数和积分，形成素数分布的分析入门；不是数论猜想证明。"
+  }
+}

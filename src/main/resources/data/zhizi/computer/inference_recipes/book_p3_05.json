@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_p3_05",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_p2_16"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p2_17"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_p2_06"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_p2_08"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_p2_02"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_p2_24"
+    }
+  ],
+  "requiredCompute": 768,
+  "durationTicks": 320,
+  "memoryRU": 3,
+  "resultType": "zhizi:books/limitism/book_p3_05",
+  "curriculum": {
+    "class": "TIER3",
+    "band": "B3_INTEGRATED",
+    "rationale": "等离子体、核物理与统计力学描述高能密度物态，传热和连续介质连接输运，加速器提供能量注入背景。"
+  }
+}

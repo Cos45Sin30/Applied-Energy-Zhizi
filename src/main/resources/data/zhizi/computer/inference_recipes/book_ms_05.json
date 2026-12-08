@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_ms_05",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_mp_05"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p3_01"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_p3_04"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m3_02"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m3_03"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_m2_10"
+    },
+    {
+      "position": 6,
+      "type": "zhizi:books/limitism/book_m2_05"
+    }
+  ],
+  "requiredCompute": 3072,
+  "durationTicks": 900,
+  "memoryRU": 6,
+  "resultType": "zhizi:books/limitism/book_ms_05",
+  "curriculum": {
+    "class": "MILLENNIUM",
+    "band": "MILLENNIUM_EXTENDED",
+    "rationale": "game-fiction: 对应杨–米尔斯问题、量子场及规范对称性连接算子谱、场方程和积分，组织已有架空真空与能隙模型；不依赖电子压关联书或声称现实证明。"
+  }
+}

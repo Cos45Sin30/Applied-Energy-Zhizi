@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_e3_09",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_p2_18"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p2_17"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_p2_05"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_e2_08"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_e2_09"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_e2_18"
+    },
+    {
+      "position": 6,
+      "type": "zhizi:books/limitism/book_e2_11"
+    }
+  ],
+  "requiredCompute": 768,
+  "durationTicks": 320,
+  "memoryRU": 3,
+  "resultType": "zhizi:books/limitism/book_e3_09",
+  "curriculum": {
+    "class": "TIER3",
+    "band": "B3_INTEGRATED",
+    "rationale": "game-fiction: 粒子与核、电磁场提供假想夸克介质背景，容器、真空、可靠性与控制组织游戏稳定边界；不等于现实可造夸克容器。"
+  }
+}

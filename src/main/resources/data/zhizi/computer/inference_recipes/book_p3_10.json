@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_p3_10",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_p2_19"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p2_20"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_p2_10"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_p2_22"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m2_12"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_m2_05"
+    }
+  ],
+  "requiredCompute": 768,
+  "durationTicks": 320,
+  "memoryRU": 3,
+  "resultType": "zhizi:books/limitism/book_p3_10",
+  "curriculum": {
+    "class": "TIER3",
+    "band": "B3_INTEGRATED",
+    "rationale": "game-fiction: 相对论的因果结构、量子测量与光电子信号连接动力学和概率测度，组织游戏观测边界；不宣称现实超因果成立，不要求超因果系列。"
+  }
+}

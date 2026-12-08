@@ -1,0 +1,50 @@
+{
+  "variants": {
+    "facing=north,online=true": {
+      "model": "zhizi:block/computer/integrated_computer_zmp"
+    },
+    "facing=north,online=false": {
+      "model": "zhizi:offline/block/computer/integrated_computer_zmp"
+    },
+    "facing=south,online=true": {
+      "model": "zhizi:block/computer/integrated_computer_zmp",
+      "y": 180
+    },
+    "facing=south,online=false": {
+      "model": "zhizi:offline/block/computer/integrated_computer_zmp",
+      "y": 180
+    },
+    "facing=west,online=true": {
+      "model": "zhizi:block/computer/integrated_computer_zmp",
+      "y": 270
+    },
+    "facing=west,online=false": {
+      "model": "zhizi:offline/block/computer/integrated_computer_zmp",
+      "y": 270
+    },
+    "facing=east,online=true": {
+      "model": "zhizi:block/computer/integrated_computer_zmp",
+      "y": 90
+    },
+    "facing=east,online=false": {
+      "model": "zhizi:offline/block/computer/integrated_computer_zmp",
+      "y": 90
+    },
+    "facing=up,online=true": {
+      "model": "zhizi:block/computer/integrated_computer_zmp",
+      "x": 270
+    },
+    "facing=up,online=false": {
+      "model": "zhizi:offline/block/computer/integrated_computer_zmp",
+      "x": 270
+    },
+    "facing=down,online=true": {
+      "model": "zhizi:block/computer/integrated_computer_zmp",
+      "x": 90
+    },
+    "facing=down,online=false": {
+      "model": "zhizi:offline/block/computer/integrated_computer_zmp",
+      "x": 90
+    }
+  }
+}

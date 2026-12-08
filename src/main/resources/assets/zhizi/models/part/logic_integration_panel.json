@@ -1,0 +1,6 @@
+{
+  "parent": "zhizi:part/display_panel",
+  "textures": {
+    "front": "zhizi:block/logic_integration_panel_front"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "limitism"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PBP",
+    "WFW",
+    "PCP"
+  ],
+  "key": {
+    "P": {
+      "item": "limitism:stainless_steel_plate"
+    },
+    "B": {
+      "item": "minecraft:hopper"
+    },
+    "W": {
+      "item": "limitism:copper_wire"
+    },
+    "F": {
+      "item": "limitism:stainless_steel_frame"
+    },
+    "C": {
+      "item": "ae2:logic_processor"
+    }
+  },
+  "result": {
+    "id": "zhizi:book_ingestor",
+    "count": 1
+  }
+}

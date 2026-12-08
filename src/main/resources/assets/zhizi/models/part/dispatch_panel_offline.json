@@ -1,0 +1,6 @@
+{
+  "parent": "zhizi:part/dispatch_panel",
+  "textures": {
+    "front": "zhizi:offline/block/dispatch_panel_front"
+  }
+}

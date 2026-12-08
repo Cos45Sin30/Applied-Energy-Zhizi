@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_ms_03",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_mp_03"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_m3_01"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_m3_04"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m3_06"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m2_03"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_m2_11"
+    }
+  ],
+  "requiredCompute": 3072,
+  "durationTicks": 900,
+  "memoryRU": 6,
+  "resultType": "zhizi:books/limitism/book_ms_03",
+  "curriculum": {
+    "class": "MILLENNIUM",
+    "band": "MILLENNIUM_EXTENDED",
+    "rationale": "game-fiction: 对应霍奇问题连接代数循环、复几何及上同调，调和分析提供调和形式主题的桥梁；仅整理已有游戏统一学说，不宣称现实证明。"
+  }
+}

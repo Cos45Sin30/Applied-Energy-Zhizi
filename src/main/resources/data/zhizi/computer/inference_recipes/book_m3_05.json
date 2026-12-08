@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_m3_05",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_m2_01"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_m2_04"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_m2_08"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m2_09"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m2_11"
+    }
+  ],
+  "requiredCompute": 768,
+  "durationTicks": 320,
+  "memoryRU": 3,
+  "resultType": "zhizi:books/limitism/book_m3_05",
+  "curriculum": {
+    "class": "TIER3",
+    "band": "B3_INTEGRATED",
+    "rationale": "由非交换代数、函数空间算子、几何及拓扑主题组合介绍非交换空间；使用二级主题压缩桥梁，不倒置要求三级算子代数。"
+  }
+}

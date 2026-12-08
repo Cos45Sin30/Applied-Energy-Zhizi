@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_e2_05",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_p1_13"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p1_14"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_p1_06"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m1_19"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_e1_03"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_e1_15"
+    }
+  ],
+  "requiredCompute": 128,
+  "durationTicks": 160,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_e2_05",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_INTEGRATED",
+    "rationale": "热力学、分子模型、流动和演化方程组织反应器的速率与守恒，材料及安全提供设备边界；目录缺基础化学，反应化学在教学模型内补桥，非完整现实课程。"
+  }
+}

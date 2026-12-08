@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_e3_07",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_p2_17"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p2_24"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_e2_15"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_e2_16"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_e2_09"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_e2_11"
+    }
+  ],
+  "requiredCompute": 768,
+  "durationTicks": 320,
+  "memoryRU": 3,
+  "resultType": "zhizi:books/limitism/book_e3_07",
+  "curriculum": {
+    "class": "TIER3",
+    "band": "B3_INTEGRATED",
+    "rationale": "game-fiction: 核物理及束流定位提供尺度和操控背景，机器人、精密加工、真空与控制组织假想核尺度定位装配。"
+  }
+}

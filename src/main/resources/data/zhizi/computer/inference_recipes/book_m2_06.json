@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_m2_06",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_m1_05"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_m1_06"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_m1_30"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m1_31"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m1_07"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_m1_29"
+    }
+  ],
+  "requiredCompute": 128,
+  "durationTicks": 160,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_m2_06",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_INTEGRATED",
+    "rationale": "整数及同余问题经环、域、群和多项式组织为数域、整数环与理想的课程主题。"
+  }
+}

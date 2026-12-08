@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_m3_03",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_m2_04"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_m2_01"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_m2_05"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m2_11"
+    }
+  ],
+  "requiredCompute": 512,
+  "durationTicks": 240,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_m3_03",
+  "curriculum": {
+    "class": "TIER3",
+    "band": "B3_CORE",
+    "rationale": "泛函分析的有界算子与抽象代数的乘法结构结合，测度积分及调和分析支撑函数空间和谱主题。"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_p2_22",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_p1_19"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p1_11"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_p1_18"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_e1_13"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_e1_14"
+    }
+  ],
+  "requiredCompute": 128,
+  "durationTicks": 160,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_p2_22",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_INTEGRATED",
+    "rationale": "原子与光波提供光电转换背景，电路、电子器件和传感将转换用于信号与能量接口。"
+  }
+}

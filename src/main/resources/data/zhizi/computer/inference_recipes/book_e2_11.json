@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_e2_11",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_m1_19"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_m1_08"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_e1_14"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_e1_13"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_p1_07"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_m1_40"
+    }
+  ],
+  "requiredCompute": 128,
+  "durationTicks": 160,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_e2_11",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_INTEGRATED",
+    "rationale": "演化方程和线性空间描述系统，传感、电子反馈、振动与建模支撑稳定性及目标跟踪。"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_p2_01",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_p1_02"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p1_03"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_m1_18"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m1_19"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m1_08"
+    }
+  ],
+  "requiredCompute": 64,
+  "durationTicks": 100,
+  "memoryRU": 1,
+  "resultType": "zhizi:books/limitism/book_p2_01",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_CORE",
+    "rationale": "牛顿与刚体动力学提供对象，多元微积分、微分方程和线性空间支撑广义坐标及变分形式。"
+  }
+}

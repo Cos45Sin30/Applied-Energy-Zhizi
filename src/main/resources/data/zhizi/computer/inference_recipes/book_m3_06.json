@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_m3_06",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_m2_01"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_m2_09"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_m2_08"
+    }
+  ],
+  "requiredCompute": 512,
+  "durationTicks": 240,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_m3_06",
+  "curriculum": {
+    "class": "TIER3",
+    "band": "B3_CORE",
+    "rationale": "代数对象与同态、拓扑中的链复形和几何映射共同支撑对象、态射及同调的组织语言。"
+  }
+}

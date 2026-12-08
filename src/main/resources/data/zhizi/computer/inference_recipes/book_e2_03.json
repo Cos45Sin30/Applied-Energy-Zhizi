@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_e2_03",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_e1_03"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_e1_04"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_e1_07"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_e1_05"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_p1_04"
+    }
+  ],
+  "requiredCompute": 64,
+  "durationTicks": 100,
+  "memoryRU": 1,
+  "resultType": "zhizi:books/limitism/book_e2_03",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_CORE",
+    "rationale": "材料、工程力学与制造工艺支撑成形载荷，机构及弹性响应为弹塑性课程桥梁提供起点。"
+  }
+}

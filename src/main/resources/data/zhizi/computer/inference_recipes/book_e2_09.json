@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_e2_09",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_p1_14"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p1_05"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_e1_03"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_e1_06"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_e1_08"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_e1_11"
+    }
+  ],
+  "requiredCompute": 128,
+  "durationTicks": 160,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_e2_09",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_INTEGRATED",
+    "rationale": "稀薄气体与压差背景连接抽气，材料、机械设计、公差和流体传动支撑密封及泵系统。"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_e3_03",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_p2_11"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p2_23"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_p2_05"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_e2_08"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_e2_18"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_e2_11"
+    }
+  ],
+  "requiredCompute": 768,
+  "durationTicks": 320,
+  "memoryRU": 3,
+  "resultType": "zhizi:books/limitism/book_e3_03",
+  "curriculum": {
+    "class": "TIER3",
+    "band": "B3_INTEGRATED",
+    "rationale": "game-fiction: 量子统计与凝聚态提供简并介质背景，电磁、承压可靠性及控制构成假想约束外壳；无需MS或电子压三级书。"
+  }
+}

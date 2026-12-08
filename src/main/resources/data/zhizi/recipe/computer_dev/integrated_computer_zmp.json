@@ -1,0 +1,45 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "limitism"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CRM",
+    "GFS",
+    "PWP"
+  ],
+  "key": {
+    "C": {
+      "item": "zhizi:cpu_zmp"
+    },
+    "R": {
+      "item": "zhizi:ram_zmp"
+    },
+    "M": {
+      "item": "zhizi:topology_zmp"
+    },
+    "G": {
+      "item": "zhizi:gpu_zmp"
+    },
+    "F": {
+      "item": "limitism:tungsten_steel_frame"
+    },
+    "S": {
+      "item": "zhizi:sound_card_zmp"
+    },
+    "P": {
+      "item": "limitism:tungsten_steel_plate"
+    },
+    "W": {
+      "item": "limitism:copper_wire"
+    }
+  },
+  "result": {
+    "id": "zhizi:integrated_computer_zmp",
+    "count": 1
+  }
+}

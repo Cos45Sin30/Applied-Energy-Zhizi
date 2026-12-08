@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_p2_11",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_p1_19"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p1_13"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_p1_14"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m1_23"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m1_25"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_m1_08"
+    }
+  ],
+  "requiredCompute": 128,
+  "durationTicks": 160,
+  "memoryRU": 2,
+  "resultType": "zhizi:books/limitism/book_p2_11",
+  "curriculum": {
+    "class": "TIER2",
+    "band": "B2_INTEGRATED",
+    "rationale": "原子态、热力学和分子模型经概率、态计数及线性空间组织为不可分辨粒子统计；同级量子基础作为课程内桥梁。"
+  }
+}

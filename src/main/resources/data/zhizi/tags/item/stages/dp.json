@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "zhizi:integrated_computer_dp",
+    "zhizi:cpu_dp",
+    "zhizi:ram_dp",
+    "zhizi:gpu_dp",
+    "zhizi:sound_card_dp",
+    "zhizi:topology_dp",
+    "zhizi:computer_case"
+  ]
+}

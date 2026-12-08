@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_ms_07",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_mp_07"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_m3_01"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_m2_06"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m2_07"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m2_03"
+    },
+    {
+      "position": 5,
+      "type": "zhizi:books/limitism/book_m3_06"
+    }
+  ],
+  "requiredCompute": 3072,
+  "durationTicks": 900,
+  "memoryRU": 6,
+  "resultType": "zhizi:books/limitism/book_ms_07",
+  "curriculum": {
+    "class": "MILLENNIUM",
+    "band": "MILLENNIUM_EXTENDED",
+    "rationale": "game-fiction: 对应BSD问题将椭圆曲线几何、数域算术和L函数分析联系到同调结构，组织已有游戏可计算算术学说；不声称现实证明。"
+  }
+}

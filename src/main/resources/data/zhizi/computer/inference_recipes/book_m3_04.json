@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_m3_04",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_m2_08"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_m2_09"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_m2_01"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m2_10"
+    }
+  ],
+  "requiredCompute": 768,
+  "durationTicks": 320,
+  "memoryRU": 3,
+  "resultType": "zhizi:books/limitism/book_m3_04",
+  "curriculum": {
+    "class": "TIER3",
+    "band": "B3_INTEGRATED",
+    "rationale": "微分几何、代数拓扑和代数不变量支撑高维空间描述，偏微分方程补充几何演化工具。"
+  }
+}

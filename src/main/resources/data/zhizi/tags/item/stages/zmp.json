@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "zhizi:integrated_computer_zmp",
+    "zhizi:cpu_zmp",
+    "zhizi:ram_zmp",
+    "zhizi:gpu_zmp",
+    "zhizi:sound_card_zmp",
+    "zhizi:topology_zmp"
+  ]
+}

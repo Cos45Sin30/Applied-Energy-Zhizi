@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "cn.blockforge.zhizi.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "CreativePinyinSearchMixin",
+    "ModListScreenMixin",
+    "ModInfoPanelMixin",
+    "SlotPositionAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

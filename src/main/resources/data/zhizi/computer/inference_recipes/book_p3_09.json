@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_p3_09",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/limitism/book_p2_18"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/limitism/book_p2_17"
+    },
+    {
+      "position": 2,
+      "type": "zhizi:books/limitism/book_p2_11"
+    },
+    {
+      "position": 3,
+      "type": "zhizi:books/limitism/book_m2_09"
+    },
+    {
+      "position": 4,
+      "type": "zhizi:books/limitism/book_m2_08"
+    }
+  ],
+  "requiredCompute": 768,
+  "durationTicks": 320,
+  "memoryRU": 3,
+  "resultType": "zhizi:books/limitism/book_p3_09",
+  "curriculum": {
+    "class": "TIER3",
+    "band": "B3_INTEGRATED",
+    "rationale": "game-fiction: 粒子与核、量子统计描述假想高密度介质，代数拓扑及微分几何组织其结构；不要求超时空系列或其他三级夸克书。"
+  }
+}
