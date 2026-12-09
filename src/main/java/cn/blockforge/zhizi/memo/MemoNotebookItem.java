@@ -19,7 +19,7 @@ public final class MemoNotebookItem extends Item {
     public boolean onDroppedByPlayer(ItemStack stack, Player player) { return false; }
 
     @Override
-    public boolean canFitInsideContainerItems(ItemStack stack) { return false; }
+    public boolean canFitInsideContainerItems() { return false; }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {

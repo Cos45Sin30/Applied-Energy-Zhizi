@@ -1,6 +1,6 @@
 # 智子 / Applied Energy: Zhizi
 
-**Minecraft 1.21.1 · NeoForge 21.1.244 · Java 21 · Applied Energistics 2 19.2.20**
+**Minecraft 1.21.1 · NeoForge 21.1.x ≥ 21.1.169 · Java 21 · Applied Energistics 2 19.2.20**
 
 作者 / Author — Cos45Sin30  
 QQ 反馈群 / QQ support group — 716030487
@@ -31,9 +31,9 @@ With Integrated Dynamics installed, you can craft the Logic Integration Panel. I
 
 ## 下载 / Download
 
-[CurseForge 下载智子 0.1.0 / Download Zhizi 0.1.0](https://www.curseforge.com/minecraft/mc-mods/applied-energy-zhizi/files/10139635)
+[CurseForge 下载智子 0.1.1 / Download Zhizi 0.1.1](https://www.curseforge.com/minecraft/mc-mods/applied-energy-zhizi/files/10162300)
 
-首个文件正在审核，通过后开放下载。 / The first file will become downloadable after CurseForge approval.
+CurseForge 文件通过审核后开放下载。 / The CurseForge file becomes downloadable after approval.
 
 ## 构建 / Build
 

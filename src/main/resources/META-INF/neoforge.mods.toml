@@ -29,7 +29,7 @@ config = "zhizi.logic.mixins.json"
 [[dependencies.${mod_id}]]
 modId = "neoforge"
 type = "required"
-versionRange = "[21.1.244]"
+versionRange = "${neo_version_range}"
 ordering = "NONE"
 side = "BOTH"
 
