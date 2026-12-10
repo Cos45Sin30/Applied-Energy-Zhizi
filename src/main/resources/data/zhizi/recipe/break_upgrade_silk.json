@@ -1,15 +1,9 @@
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    {
-      "item": "minecraft:amethyst_shard"
-    },
-    {
-      "item": "ae2:logic_processor"
-    },
-    {
-      "item": "ae2:calculation_processor"
-    }
+    "minecraft:amethyst_shard",
+    "ae2:logic_processor",
+    "ae2:calculation_processor"
   ],
   "result": {
     "id": "zhizi:break_upgrade_silk",

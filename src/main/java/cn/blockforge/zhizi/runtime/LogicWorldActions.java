@@ -45,7 +45,7 @@ final class LogicWorldActions {
         };
         if (silk) {
             if (tool.isEmpty()) tool = new ItemStack(Items.STICK);
-            var silkTouch = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.SILK_TOUCH);
+            var silkTouch = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH);
             tool.enchant(silkTouch, 1);
         }
         var fake = FakePlayerFactory.get(level, new GameProfile(owner, "[Zhizi]"));
@@ -80,7 +80,7 @@ final class LogicWorldActions {
         boolean placed;
         if (fluid.getBucket() instanceof BucketItem bucket) {
             placed = bucket.emptyContents(fake, level, pos, null, new ItemStack(bucket));
-        } else if (level.dimensionType().ultraWarm() && fluid.is(net.minecraft.tags.FluidTags.WATER)) {
+        } else if (level.environmentAttributes().getValue(net.minecraft.world.attribute.EnvironmentAttributes.WATER_EVAPORATES, net.minecraft.world.phys.Vec3.atCenterOf(pos), null) && fluid.is(net.minecraft.tags.FluidTags.WATER)) {
             placed = false;
         } else if (previous.getBlock() instanceof net.minecraft.world.level.block.LiquidBlockContainer container
                 && container.canPlaceLiquid(fake, level, pos, previous, fluid)) {

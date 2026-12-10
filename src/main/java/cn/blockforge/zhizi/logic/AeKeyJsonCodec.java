@@ -3,20 +3,17 @@ package cn.blockforge.zhizi.logic;
 import appeng.api.stacks.AEFluidKey;
 import appeng.api.stacks.AEItemKey;
 import cn.blockforge.zhizi.access.ResourceKeys;
-import cn.blockforge.zhizi.compat.mekanism.ChemicalSupport;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** Registry-aware native identities. Optional chemicals have their own structured ID codec. */
 public final class AeKeyJsonCodec implements JsonProgramCodec.KeyCodec {
     private final HolderLookup.Provider registries;
     public AeKeyJsonCodec(HolderLookup.Provider registries) { this.registries = java.util.Objects.requireNonNull(registries); }
-    private static ResourceKeys.Chemical chemical(ResourceLocation id) {
-        if(!ChemicalSupport.available())throw new IllegalArgumentException("UNSUPPORTED_CHEMICAL");
-        if(!ChemicalSupport.registered(id))throw new IllegalArgumentException("INVALID_CHEMICAL_ID");
+    private static ResourceKeys.Chemical chemical(Identifier id) {
         return new ResourceKeys.Chemical(id);
     }
     @Override public JsonElement encode(ValueType type, Object key) {
@@ -36,7 +33,7 @@ public final class AeKeyJsonCodec implements JsonProgramCodec.KeyCodec {
         if(type==ValueType.CHEMICAL_KEY){
             if(object.size()!=1||!object.has("chemicalid")||!object.get("chemicalid").isJsonPrimitive()
                 ||!object.get("chemicalid").getAsJsonPrimitive().isString())throw new IllegalArgumentException("INVALID_CHEMICAL_KEY");
-            return chemical(ResourceLocation.parse(object.get("chemicalid").getAsString()));
+            return chemical(Identifier.parse(object.get("chemicalid").getAsString()));
         }
         for (String field : object.keySet())
             if (!field.equals("id") && !field.equals("components")) throw new IllegalArgumentException("UNKNOWN_KEY_FIELD");

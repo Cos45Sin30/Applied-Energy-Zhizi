@@ -8,11 +8,11 @@ import cn.blockforge.zhizi.computer.core.ComputerStore;
 import cn.blockforge.zhizi.computer.network.NetworkProof;
 import cn.blockforge.zhizi.computer.recipe.*;
 import java.util.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** Trusted server facade. C3 supplies transport/session checks; every method still requires a fresh real inference anchor. */
 public final class ComputerInferenceService implements InferenceService {
-    public record Draft(long revision, long definitionEpoch, ResourceLocation recipe, Grid9<DataRef> grid) {}
+    public record Draft(long revision, long definitionEpoch, Identifier recipe, Grid9<DataRef> grid) {}
     private final ComputerAuthority a;
     private final Map<UUID,Draft> drafts=new LinkedHashMap<>();
     ComputerInferenceService(ComputerAuthority authority) { a=authority; }
@@ -33,7 +33,7 @@ public final class ComputerInferenceService implements InferenceService {
         }
         return ResultCode.OK;
     }
-    public Result<Draft> setDraft(NetworkProof p, Grid9<DataRef> grid, ResourceLocation recipe, Revision expectedDraftRevision) {
+    public Result<Draft> setDraft(NetworkProof p, Grid9<DataRef> grid, Identifier recipe, Revision expectedDraftRevision) {
         var c=gate(p); if (c!=ResultCode.OK) return Result.refused(c);
         var old=drafts.get(p.endpointRegistration()); long revision=old==null?0:old.revision();
         if (revision!=expectedDraftRevision.value()) return Result.refused(ResultCode.STALE_REVISION);
@@ -45,7 +45,7 @@ public final class ComputerInferenceService implements InferenceService {
     }
     public Optional<Draft> draft(NetworkProof p) { return gate(p)==ResultCode.OK?Optional.ofNullable(drafts.get(p.endpointRegistration())):Optional.empty(); }
     public void forget(UUID registration) { drafts.remove(registration); }
-    @Override public Result<InferencePreview> preview(NetworkProof p, Grid9<DataRef> grid, ResourceLocation recipeId) {
+    @Override public Result<InferencePreview> preview(NetworkProof p, Grid9<DataRef> grid, Identifier recipeId) {
         var c=gate(p); if (c!=ResultCode.OK) return Result.refused(c);
         var r=a.definitions().recipes().get(recipeId); if (r==null) return Result.refused(ResultCode.INVALID_RECIPE);
         var missing=new ArrayList<Integer>();
@@ -61,7 +61,7 @@ public final class ComputerInferenceService implements InferenceService {
         return new Result<>(c,Optional.of(view),"");
     }
     /** Convenient typed start for server callers: persists a validated draft, then starts that exact revision. */
-    public Result<TaskSnapshot> start(NetworkProof p, Grid9<DataRef> grid, ResourceLocation recipe, long expectedDefinitionEpoch,
+    public Result<TaskSnapshot> start(NetworkProof p, Grid9<DataRef> grid, Identifier recipe, long expectedDefinitionEpoch,
             Revision expectedDraftRevision, OperationId operation) {
         var c=gate(p); if (c!=ResultCode.OK) return Result.refused(c);
         if (a.definitions().epoch()!=expectedDefinitionEpoch) return Result.refused(ResultCode.STALE_REVISION);
@@ -69,7 +69,7 @@ public final class ComputerInferenceService implements InferenceService {
         var draft=setDraft(p,grid,recipe,expectedDraftRevision); if (draft.value().isEmpty()) return Result.refused(draft.code());
         return start(p,new Revision(draft.value().get().revision()),operation);
     }
-    private Optional<Result<TaskSnapshot>> replay(NetworkProof p, ResourceLocation recipe, Grid9<DataRef> grid, OperationId op) {
+    private Optional<Result<TaskSnapshot>> replay(NetworkProof p, Identifier recipe, Grid9<DataRef> grid, OperationId op) {
         var old=a.jobs().operation(p.computerId().value(),op.value());
         if (old.isEmpty()) return Optional.empty();
         var j=old.get();
@@ -117,10 +117,10 @@ public final class ComputerInferenceService implements InferenceService {
         if (gate(p)!=ResultCode.OK) { a.store().releaseOperation(j.computer(),j.operation()); return false; }
         if (!j.computer().equals(p.computerId().value()) || !j.host().equals(p.hostId().value()) || !j.owner().equals(p.owner())
                 || !j.endpoint().equals(a.device(p).instanceId())) { cancelJob(j); return false; }
-        var r=a.definitions().recipes().get(ResourceLocation.parse(j.recipe()));
+        var r=a.definitions().recipes().get(Identifier.parse(j.recipe()));
         if (r==null || !rules(r).signature().equals(j.signature()) || !a.definitions().dataTypes().containsKey(r.resultType())) { cancelJob(j); return false; }
         var cells=new ArrayList<Optional<DataRef>>(Collections.nCopies(9,Optional.empty()));
-        for (var ref:j.references()) cells.set(ref.position(),Optional.of(new DataRef(new DataTypeId(ResourceLocation.parse(ref.type())),new Revision(ref.revision()))));
+        for (var ref:j.references()) cells.set(ref.position(),Optional.of(new DataRef(new DataTypeId(Identifier.parse(ref.type())),new Revision(ref.revision()))));
         var grid=new Grid9<>(cells);
         if (refs(p,grid)!=ResultCode.OK || !InferenceRules.matches(rules(r),grid.cells().stream().map(c->c.map(v->v.typeId().value().toString())).toList())
                 || a.volumeInventory(p).compute()<r.requiredCompute()) { cancelJob(j); return false; }
@@ -146,6 +146,6 @@ public final class ComputerInferenceService implements InferenceService {
         return gate(p)==ResultCode.OK?a.jobs().snapshot().stream().filter(j->j.computer().equals(p.computerId().value())).toList():List.of();
     }
     private static TaskSnapshot snapshot(ComputerStore.Task t) {
-        return new TaskSnapshot(new TaskId(t.id()),new DataTypeId(ResourceLocation.parse(t.type())),TaskState.valueOf(t.state()),t.ru(),t.work());
+        return new TaskSnapshot(new TaskId(t.id()),new DataTypeId(Identifier.parse(t.type())),TaskState.valueOf(t.state()),t.ru(),t.work());
     }
 }

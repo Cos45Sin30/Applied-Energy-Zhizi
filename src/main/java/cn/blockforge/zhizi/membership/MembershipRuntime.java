@@ -15,7 +15,7 @@ public final class MembershipRuntime {
         DeviceRegistry.Kind kind=be instanceof DispatcherBlockEntity?DeviceRegistry.Kind.DISPATCHER:
             be instanceof LogicEndpoint?DeviceRegistry.Kind.LOGIC_INTERFACE:DeviceRegistry.Kind.DISPATCH_PANEL;
         var pos=be.getBlockPos();
-        return new MembershipStore.DeviceRecord(be.instanceId(),deviceId(be),kind,be.getLevel().dimension().location().toString(),
+        return new MembershipStore.DeviceRecord(be.instanceId(),deviceId(be),kind,be.getLevel().dimension().identifier().toString(),
             pos.getX(),pos.getY(),pos.getZ(),be.ownerId().orElse(null),null,false,false,be.mountSide());
     }
     public static boolean register(WorldDevice be) {
@@ -42,7 +42,7 @@ public final class MembershipRuntime {
     }
     private static boolean same(MembershipStore.DeviceRecord record,WorldDevice be) {
         var p=be.getBlockPos();
-        return record.deviceId().equals(deviceId(be)) && record.dimension().equals(be.getLevel().dimension().location().toString())
+        return record.deviceId().equals(deviceId(be)) && record.dimension().equals(be.getLevel().dimension().identifier().toString())
             && record.x()==p.getX()&&record.y()==p.getY()&&record.z()==p.getZ() && record.mountSide()==be.mountSide() && java.util.Objects.equals(record.owner(),be.ownerId().orElse(null));
     }
     private static boolean registeredAtThisLocation(ZhiziMembershipSavedData data,WorldDevice be) {

@@ -59,7 +59,7 @@ public final class WorldRecoveryService {
         return actor != null && actor.equals(host.ownerId().orElse(null)) && MembershipRuntime.certified(host);
     }
     private static boolean localActor(ServerPlayer actor, DispatcherBlockEntity host) {
-        if (actor == null || server(host) == null || actor.serverLevel() != host.getLevel()
+        if (actor == null || server(host) == null || actor.level() != host.getLevel()
             || !actor.isAlive() || actor.isSpectator()) return false;
         var p = host.getBlockPos();
         return actor.distanceToSqr(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5) <= 64;

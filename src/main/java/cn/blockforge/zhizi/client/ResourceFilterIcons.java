@@ -12,7 +12,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 
 public final class ResourceFilterIcons {
@@ -21,18 +21,18 @@ public final class ResourceFilterIcons {
     public static String preferredSelector(ChannelKind kind, String value) {
         String selector = value.strip();
         if (kind == null || selector.isEmpty() || selector.startsWith("#")) return selector;
-        var id = ResourceLocation.tryParse(selector);
+        var id = Identifier.tryParse(selector);
         if (id == null || !exact(kind, id).isEmpty()) return selector;
         boolean tag = switch (kind) {
-            case ITEM -> BuiltInRegistries.ITEM.getTag(TagKey.create(Registries.ITEM, id)).isPresent();
-            case FLUID -> BuiltInRegistries.FLUID.getTag(TagKey.create(Registries.FLUID, id)).isPresent();
+            case ITEM -> BuiltInRegistries.ITEM.get(TagKey.create(Registries.ITEM, id)).isPresent();
+            case FLUID -> BuiltInRegistries.FLUID.get(TagKey.create(Registries.FLUID, id)).isPresent();
             case CHEMICAL -> !ChemicalSupport.preview(id, true).isEmpty();
             default -> false;
         };
         return tag ? "#" + selector : selector;
     }
 
-    private static List<ResourceMark> exact(ChannelKind kind, ResourceLocation id) {
+    private static List<ResourceMark> exact(ChannelKind kind, Identifier id) {
         return switch (kind) {
             case ITEM -> BuiltInRegistries.ITEM.getOptional(id)
                 .filter(item -> item != net.minecraft.world.item.Items.AIR)
@@ -50,13 +50,13 @@ public final class ResourceFilterIcons {
         var selector = preferredSelector(kind, group.selector());
         if (selector.isEmpty()) return group.mark() == null ? List.of() : List.of(group.mark());
         boolean tag = selector.startsWith("#");
-        var id = ResourceLocation.tryParse(tag ? selector.substring(1) : selector);
+        var id = Identifier.tryParse(tag ? selector.substring(1) : selector);
         if (id == null) return List.of();
         var keys = tag ? switch (kind) {
-            case ITEM -> BuiltInRegistries.ITEM.getTag(TagKey.create(Registries.ITEM, id)).stream()
+            case ITEM -> BuiltInRegistries.ITEM.get(TagKey.create(Registries.ITEM, id)).stream()
                 .flatMap(entries -> entries.stream()).limit(128)
                 .map(h -> new ResourceMark(ValueType.ITEM_KEY, AEItemKey.of(h.value()))).toList();
-            case FLUID -> BuiltInRegistries.FLUID.getTag(TagKey.create(Registries.FLUID, id)).stream()
+            case FLUID -> BuiltInRegistries.FLUID.get(TagKey.create(Registries.FLUID, id)).stream()
                 .flatMap(entries -> entries.stream()).limit(128)
                 .map(h -> new ResourceMark(ValueType.FLUID_KEY, AEFluidKey.of(h.value()))).toList();
             case CHEMICAL -> ChemicalSupport.preview(id, true);
@@ -73,7 +73,7 @@ public final class ResourceFilterIcons {
             if (group.mark() != null) keys.add(group.mark());
             keys.addAll(group(kind, group));
         }
-        for (var id : filter.legacyIds()) keys.addAll(exact(kind, ResourceLocation.parse(id)));
+        for (var id : filter.legacyIds()) keys.addAll(exact(kind, Identifier.parse(id)));
         return new ArrayList<>(keys);
     }
 }

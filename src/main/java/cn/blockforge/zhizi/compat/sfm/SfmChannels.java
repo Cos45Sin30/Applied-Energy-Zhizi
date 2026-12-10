@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.regex.Pattern;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** Translates a timer block with one bounded input, ordered output, and an optional stock check. */
 public final class SfmChannels {
@@ -255,7 +255,7 @@ public final class SfmChannels {
     }
 
     private static String resource(String value, int line) {
-        var resource = ResourceLocation.tryParse(value.toLowerCase(Locale.ROOT));
+        var resource = Identifier.tryParse(value.toLowerCase(Locale.ROOT));
         if (resource == null || !value.contains(":") || value.length() > 128) throw new TranslationError(line, "RESOURCE");
         return resource.toString();
     }

@@ -13,18 +13,10 @@
     " C "
   ],
   "key": {
-    "W": {
-      "item": "limitism:copper_wire"
-    },
-    "P": {
-      "item": "limitism:steel_plate"
-    },
-    "Q": {
-      "item": "ae2:certus_quartz_crystal"
-    },
-    "C": {
-      "item": "limitism:coil"
-    }
+    "W": "limitism:copper_wire",
+    "P": "limitism:steel_plate",
+    "Q": "ae2:certus_quartz_crystal",
+    "C": "limitism:coil"
   },
   "result": {
     "id": "zhizi:sound_card_np",

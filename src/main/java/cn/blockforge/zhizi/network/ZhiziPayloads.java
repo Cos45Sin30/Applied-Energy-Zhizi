@@ -6,7 +6,7 @@ import cn.blockforge.zhizi.menu.DispatcherManagementMenu;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -16,7 +16,7 @@ public final class ZhiziPayloads {
     private ZhiziPayloads(){}
     public static final int MAX_COMMAND_BYTES=16384,MAX_SNAPSHOT_BYTES=24576,MAX_EDITS_PER_SECOND=10;
     public record RequestPayload(ManagementRequest request) implements CustomPacketPayload {
-        public static final Type<RequestPayload> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath(Zhizi.MODID,"management_request"));
+        public static final Type<RequestPayload> TYPE=new Type<>(Identifier.fromNamespaceAndPath(Zhizi.MODID,"management_request"));
         public static final StreamCodec<RegistryFriendlyByteBuf,RequestPayload> CODEC=StreamCodec.of(
             (buffer,value)->buffer.writeByteArray(value.request().encode()),buffer->{
                 if(buffer.readableBytes()>MAX_COMMAND_BYTES+3)throw new IllegalArgumentException("COMMAND_LIMIT");
@@ -25,7 +25,7 @@ public final class ZhiziPayloads {
         @Override public Type<? extends CustomPacketPayload> type(){return TYPE;}
     }
     public record SnapshotPayload(ManagementSnapshot snapshot) implements CustomPacketPayload {
-        public static final Type<SnapshotPayload> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath(Zhizi.MODID,"management_snapshot"));
+        public static final Type<SnapshotPayload> TYPE=new Type<>(Identifier.fromNamespaceAndPath(Zhizi.MODID,"management_snapshot"));
         public static final StreamCodec<RegistryFriendlyByteBuf,SnapshotPayload> CODEC=StreamCodec.of(
             (buffer,value)->buffer.writeByteArray(value.snapshot().encode()),buffer->{
                 if(buffer.readableBytes()>MAX_SNAPSHOT_BYTES+3)throw new IllegalArgumentException("SNAPSHOT_LIMIT");
@@ -45,5 +45,5 @@ public final class ZhiziPayloads {
     }
     public static void send(ServerPlayer player,ManagementSnapshot snapshot){PacketDistributor.sendToPlayer(player,new SnapshotPayload(snapshot));}
     /** C7 calls this only from its client screen; request is bounded before reaching the channel. */
-    public static void request(ManagementRequest request){request.encode();PacketDistributor.sendToServer(new RequestPayload(request));}
+    public static void request(ManagementRequest request){request.encode();net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new RequestPayload(request));}
 }

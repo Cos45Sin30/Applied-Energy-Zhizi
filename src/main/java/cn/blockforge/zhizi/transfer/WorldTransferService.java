@@ -99,7 +99,7 @@ public final class WorldTransferService implements TransferService,AutoCloseable
     }
     private static UUID id(EndpointRef ref){return ref instanceof EndpointRef.Me me?me.dispatcherId():((EndpointRef.Interface)ref).endpointId();}
     private BlockPos position(EndpointRef ref) {return ref instanceof EndpointRef.Me?host.getBlockPos():((LogicEndpoint)claims.loaded(id(ref))).targetPosition();}
-    private TargetArbiter.Target target(EndpointRef ref,ResourcePort.Kind kind){var p=position(ref);return new TargetArbiter.Target(level.dimension().location().toString(),p.getX(),p.getY(),p.getZ(),kind);}
+    private TargetArbiter.Target target(EndpointRef ref,ResourcePort.Kind kind){var p=position(ref);return new TargetArbiter.Target(level.dimension().identifier().toString(),p.getX(),p.getY(),p.getZ(),kind);}
     private ResourcePort<ResourcePort.Key> port(EndpointRef ref,ResourcePort.Kind kind,int first,int last,ResourcePort.Key required,BooleanSupplier gate) {
         if(ref instanceof EndpointRef.Me)return new PrimaryMeStoragePort(host,kind,required==null?Set.of():Set.of(required),gate);
         return capabilities.port((EndpointRef.Interface)ref,kind,first,last,gate);
@@ -249,7 +249,7 @@ public final class WorldTransferService implements TransferService,AutoCloseable
                         UUID sourceInstance=sourceBe==null?host.instanceId():sourceBe.instanceId();
                         UUID targetInstance=destination instanceof EndpointRef.Me?host.instanceId():c.endpointInstances().get(id(destination));
                         var sourceFace=sourceBe==null?null:sourceBe.machineFace(((EndpointRef.Interface)source).face());
-                        var proof=new TransferReceipt.Proof(host.dispatcherId(),host.instanceId(),c.actor(),sourceInstance,targetInstance,sourceBe==null?null:sourceBe.ownerClaim().orElse(null),c.secondaryEpoch(),c.policyRevision(),sourceBe==null?0:sourceBe.modeRevision(),destination instanceof EndpointRef.Me?0:c.endpointModeRevisions().get(id(destination)),sourceBe==null?"ME_PRIMARY":sourceBe.connectionMode().name(),sourceBe==null,level.dimension().location().toString(),p.getX(),p.getY(),p.getZ(),sourceFace);
+                        var proof=new TransferReceipt.Proof(host.dispatcherId(),host.instanceId(),c.actor(),sourceInstance,targetInstance,sourceBe==null?null:sourceBe.ownerClaim().orElse(null),c.secondaryEpoch(),c.policyRevision(),sourceBe==null?0:sourceBe.modeRevision(),destination instanceof EndpointRef.Me?0:c.endpointModeRevisions().get(id(destination)),sourceBe==null?"ME_PRIMARY":sourceBe.connectionMode().name(),sourceBe==null,level.dimension().identifier().toString(),p.getX(),p.getY(),p.getZ(),sourceFace);
                         var intent=new TransferReceipt(op,rule,action.id(),id(source),id(destination),amount.key(),targetRequest,0,0,0,0,c.gameTime(),c.programRevision(),c.membershipRevision(),c.primaryEpoch(),"",proof);
                         if(sourceBe==null)meSourceGrids.put(op,host.primaryGrid().orElseThrow());
                         var receipt=new TypedTransferEngine(saved.core(),saved.arbiter()).transferSingle(ledgerId,intent,actionSource,targetPort,target(source,kind),target(destination,kind),gate,budget,
@@ -306,7 +306,7 @@ public final class WorldTransferService implements TransferService,AutoCloseable
             ||!host.ownerId().filter(actor::equals).isPresent()||!membership.writable()
             ||!membership.access().allowed(actor,host.instanceId(),AccessPolicy.Permission.OWNER))return new RecoveredDelivery("NOT_AUTHORIZED",null);
         var player=level.getServer().getPlayerList().getPlayer(actor);
-        if(player==null||!player.isAlive()||player.isSpectator()||player.serverLevel()!=level||!saved.writable()
+        if(player==null||!player.isAlive()||player.isSpectator()||player.level()!=level||!saved.writable()
             ||host.resourceLedgerId().isEmpty())return new RecoveredDelivery("UNAVAILABLE",null);
         UUID ledger=host.resourceLedgerId().orElseThrow();
         if(!saved.core().matches(ledger,host.dispatcherId(),host.instanceId())||!actor.equals(saved.core().binding(ledger).owner()))return new RecoveredDelivery("BINDING_MISMATCH",null);
@@ -324,7 +324,7 @@ public final class WorldTransferService implements TransferService,AutoCloseable
             ||destination instanceof EndpointRef.Me&&kind!=ResourcePort.Kind.ITEM&&kind!=ResourcePort.Kind.FLUID&&kind!=ResourcePort.Kind.CHEMICAL)
             return new RecoveredDelivery("UNSUPPORTED_RESOURCE",original);
         var current=frame(actor,List.of(destination)).context();
-        BooleanSupplier gate=()->player.isAlive()&&!player.isSpectator()&&player.serverLevel()==level
+        BooleanSupplier gate=()->player.isAlive()&&!player.isSpectator()&&player.level()==level
             &&player.containerMenu instanceof cn.blockforge.zhizi.menu.DispatcherManagementMenu menu
             &&menu.serverService()!=null&&menu.serverService().recoveryOwnerAuthorized(host.dispatcherId())
             &&host.runtimeGate()&&host.ownerId().filter(actor::equals).isPresent()
@@ -402,7 +402,7 @@ public final class WorldTransferService implements TransferService,AutoCloseable
             EndpointRef source=proof.sourceMe()?new EndpointRef.Me(host.dispatcherId()):new EndpointRef.Interface(receipt.sourceEndpoint());
             var current=frame(proof.owner(),List.of(source)).context();
             BooleanSupplier gate=()->{
-                if(!endpoint(source,current)||!proof.dimension().equals(level.dimension().location().toString()))return false;
+                if(!endpoint(source,current)||!proof.dimension().equals(level.dimension().identifier().toString()))return false;
                 if(proof.sourceMe())return meSourceGrids.get(receipt.opId())==host.primaryGrid().orElse(null);
                 var be=claims.loaded(receipt.sourceEndpoint());return be instanceof LogicEndpoint endpoint&&endpoint.instanceId().equals(proof.sourceInstance())
                     &&Objects.equals(endpoint.ownerClaim().orElse(null),proof.sourceClaim())&&endpoint.targetPosition().equals(new BlockPos(proof.sourceX(),proof.sourceY(),proof.sourceZ()));
@@ -495,7 +495,7 @@ public final class WorldTransferService implements TransferService,AutoCloseable
                 endpoint == null ? host.instanceId() : endpoint.instanceId(), host.instanceId(),
                 endpoint == null ? null : endpoint.ownerClaim().orElse(null), context.secondaryEpoch(), context.policyRevision(),
                 endpoint == null ? 0 : endpoint.modeRevision(), 0, endpoint == null ? "ME_PRIMARY" : endpoint.connectionMode().name(),
-                endpoint == null, level.dimension().location().toString(), pos.getX(), pos.getY(), pos.getZ(),
+                endpoint == null, level.dimension().identifier().toString(), pos.getX(), pos.getY(), pos.getZ(),
                 endpoint == null ? null : endpoint.machineFace(((EndpointRef.Interface) source).face()));
             if (source instanceof EndpointRef.Me) meSourceGrids.put(operation, host.primaryGrid().orElseThrow());
             var receipt = new TransferReceipt(operation, operation, operation, id(source), host.dispatcherId(), fluid,
@@ -541,10 +541,10 @@ public final class WorldTransferService implements TransferService,AutoCloseable
                 if (group.mark() != null) matches.add(ResourceSelector.marked(kind, group.mark()));
                 var selector = group.selector();
                 if (!selector.isEmpty()) matches.add(selector.startsWith("#")
-                    ? ResourceSelector.tag(kind, net.minecraft.resources.ResourceLocation.parse(selector.substring(1)))
+                    ? ResourceSelector.tag(kind, net.minecraft.resources.Identifier.parse(selector.substring(1)))
                     : ResourceSelector.parse(kind, selector));
                 var deny = group.excludedTag().isEmpty() ? null
-                    : ResourceSelector.tag(kind, net.minecraft.resources.ResourceLocation.parse(group.excludedTag()));
+                    : ResourceSelector.tag(kind, net.minecraft.resources.Identifier.parse(group.excludedTag()));
                 if (!matches.isEmpty()) choices.add(new Choice(index, matches, deny));
                 else if (deny != null) excluded.add(deny);
             }
@@ -569,7 +569,7 @@ public final class WorldTransferService implements TransferService,AutoCloseable
     private static List<ResourceSelector> selectors(ResourcePort.Kind kind, ResourceFilter filter) {
         var selectors = new ArrayList<ResourceSelector>();
         for (var mark : filter.marks()) selectors.add(ResourceSelector.marked(kind, mark));
-        for (var tag : filter.tags()) selectors.add(ResourceSelector.tag(kind, net.minecraft.resources.ResourceLocation.parse(tag)));
+        for (var tag : filter.tags()) selectors.add(ResourceSelector.tag(kind, net.minecraft.resources.Identifier.parse(tag)));
         for (var id : filter.ids()) selectors.add(ResourceSelector.parse(kind, id));
         return selectors;
     }
@@ -584,7 +584,7 @@ public final class WorldTransferService implements TransferService,AutoCloseable
         var kind = kind(type);
         var selectors = new ArrayList<ResourceSelector>();
         for (var mark : marks) selectors.add(ResourceSelector.marked(kind, mark));
-        for (var tag : tags) selectors.add(ResourceSelector.tag(kind, net.minecraft.resources.ResourceLocation.parse(tag)));
+        for (var tag : tags) selectors.add(ResourceSelector.tag(kind, net.minecraft.resources.Identifier.parse(tag)));
         try {
             var resourcePort = port(ref, kind, -1, -1, null, () -> endpoint(ref, context));
             var amounts = resourcePort.read(128, budget);

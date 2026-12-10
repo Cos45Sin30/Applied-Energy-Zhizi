@@ -5,7 +5,7 @@ import cn.blockforge.zhizi.computer.network.NetworkProof;
 import cn.blockforge.zhizi.computer.storage.VolumeReference;
 import java.util.*;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** C1-C3 service seams. No default success path. */
 public final class ComputerServices {
@@ -31,12 +31,12 @@ public final class ComputerServices {
     public interface IngestService {
         Result<DataTypeId> step(Endpoint ingestor, NetworkProof proof, OperationId operation);
     }
-    public record InferencePreview(ResourceLocation recipeId, ResultCode code, List<Integer> missingPositions,
+    public record InferencePreview(Identifier recipeId, ResultCode code, List<Integer> missingPositions,
             int requiredCompute, int memoryRU, int durationTicks, DataTypeId resultType) {
         public InferencePreview { missingPositions = List.copyOf(missingPositions); }
     }
     public interface InferenceService {
-        Result<InferencePreview> preview(NetworkProof proof, Grid9<DataRef> grid, ResourceLocation recipe);
+        Result<InferencePreview> preview(NetworkProof proof, Grid9<DataRef> grid, Identifier recipe);
         Result<TaskSnapshot> start(NetworkProof proof, Revision draftRevision, OperationId operation);
         Result<TaskSnapshot> cancel(TaskId task, Actor actor);
     }

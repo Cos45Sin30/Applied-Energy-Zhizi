@@ -19,7 +19,7 @@ public final class ResourceKeys {
         public Fluid {Objects.requireNonNull(nativeKey);}
         public ResourcePort.Kind kind(){return ResourcePort.Kind.FLUID;}
     }
-    public record Chemical(net.minecraft.resources.ResourceLocation id) implements ResourcePort.Key {
+    public record Chemical(net.minecraft.resources.Identifier id) implements ResourcePort.Key {
         public Chemical {Objects.requireNonNull(id);if(id.toString().length()>240)throw new IllegalArgumentException("CHEMICAL_ID_LIMIT");}
         public ResourcePort.Kind kind(){return ResourcePort.Kind.CHEMICAL;}
     }
@@ -34,17 +34,20 @@ public final class ResourceKeys {
     }
     public static CompoundTag save(ResourcePort.Key key,HolderLookup.Provider registries) {
         var out=new CompoundTag();out.putString("kind",key.kind().name());
-        if(key instanceof Item i)out.put("key",i.nativeKey().toTag(registries));
-        else if(key instanceof Fluid f)out.put("key",f.nativeKey().toTag(registries));
+        if (key instanceof Item || key instanceof Fluid) {
+            var output = cn.blockforge.zhizi.persistence.CompoundTags.output(registries);
+            nativeKey(key).toTag(output);
+            out.put("key", output.buildResult());
+        }
         else if(key instanceof Chemical chemical)out.putString("chemical",chemical.id().toString());
         else if(key!=Energy.FE)throw new IllegalArgumentException("UNKNOWN_RESOURCE_KEY");
         return out;
     }
     public static ResourcePort.Key load(CompoundTag data,HolderLookup.Provider registries) {
-        return switch(data.getString("kind")) {
-            case "ITEM" -> new Item(Objects.requireNonNull(AEItemKey.fromTag(registries,data.getCompound("key")),"INVALID_ITEM_KEY"));
-            case "FLUID" -> new Fluid(Objects.requireNonNull(AEFluidKey.fromTag(registries,data.getCompound("key")),"INVALID_FLUID_KEY"));
-            case "CHEMICAL" -> new Chemical(net.minecraft.resources.ResourceLocation.parse(data.getString("chemical")));
+        return switch(data.getStringOr("kind", "")) {
+            case "ITEM" -> new Item(Objects.requireNonNull(AEItemKey.fromTag(cn.blockforge.zhizi.persistence.CompoundTags.input(data.getCompoundOrEmpty("key"), registries)),"INVALID_ITEM_KEY"));
+            case "FLUID" -> new Fluid(Objects.requireNonNull(AEFluidKey.fromTag(cn.blockforge.zhizi.persistence.CompoundTags.input(data.getCompoundOrEmpty("key"), registries)),"INVALID_FLUID_KEY"));
+            case "CHEMICAL" -> new Chemical(net.minecraft.resources.Identifier.parse(data.getStringOr("chemical", "")));
             case "FE" -> Energy.FE;
             default -> throw new IllegalArgumentException("UNKNOWN_RESOURCE_KEY");
         };

@@ -4,18 +4,22 @@ import cn.blockforge.zhizi.menu.SfmLabelMenu;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class SfmLabelPayloads {
+    public static final StreamCodec<io.netty.buffer.ByteBuf, List<String>> LABELS =
+        ByteBufCodecs.stringUtf8(64).apply(ByteBufCodecs.list(128));
+
     private SfmLabelPayloads() {}
 
     public record Edit(int container, UUID session, String label, boolean remove) implements CustomPacketPayload {
-        static final Type<Edit> TYPE = new Type<>(ResourceLocation.parse("zhizi:sfm_label_edit"));
+        static final Type<Edit> TYPE = new Type<>(Identifier.parse("zhizi:sfm_label_edit"));
         static final StreamCodec<RegistryFriendlyByteBuf, Edit> CODEC = StreamCodec.of((out, value) -> {
             out.writeVarInt(value.container);
             out.writeUUID(value.session);
@@ -26,13 +30,12 @@ public final class SfmLabelPayloads {
     }
 
     private record Sync(int container, UUID session, List<String> values) implements CustomPacketPayload {
-        static final Type<Sync> TYPE = new Type<>(ResourceLocation.parse("zhizi:sfm_label_sync"));
+        static final Type<Sync> TYPE = new Type<>(Identifier.parse("zhizi:sfm_label_sync"));
         static final StreamCodec<RegistryFriendlyByteBuf, Sync> CODEC = StreamCodec.of((out, value) -> {
             out.writeVarInt(value.container);
             out.writeUUID(value.session);
-            out.writeCollection(value.values, (buffer, label) -> buffer.writeUtf(label, 64));
-        }, in -> new Sync(in.readVarInt(), in.readUUID(),
-            in.readCollection(net.minecraft.network.FriendlyByteBuf.limitValue(java.util.ArrayList::new, 128), buffer -> buffer.readUtf(64))));
+            LABELS.encode(out, value.values);
+        }, in -> new Sync(in.readVarInt(), in.readUUID(), LABELS.decode(in)));
         @Override public Type<Sync> type() { return TYPE; }
     }
 
@@ -48,7 +51,7 @@ public final class SfmLabelPayloads {
     }
 
     public static void edit(SfmLabelMenu menu, String label, boolean remove) {
-        PacketDistributor.sendToServer(new Edit(menu.containerId, menu.session(), label, remove));
+        net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new Edit(menu.containerId, menu.session(), label, remove));
     }
 
     public static void sync(ServerPlayer player, SfmLabelMenu menu) {

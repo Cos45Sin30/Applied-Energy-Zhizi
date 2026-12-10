@@ -13,21 +13,11 @@
     "PCP"
   ],
   "key": {
-    "P": {
-      "item": "limitism:stainless_steel_plate"
-    },
-    "B": {
-      "item": "minecraft:hopper"
-    },
-    "W": {
-      "item": "limitism:copper_wire"
-    },
-    "F": {
-      "item": "limitism:stainless_steel_frame"
-    },
-    "C": {
-      "item": "ae2:logic_processor"
-    }
+    "P": "limitism:stainless_steel_plate",
+    "B": "minecraft:hopper",
+    "W": "limitism:copper_wire",
+    "F": "limitism:stainless_steel_frame",
+    "C": "ae2:logic_processor"
   },
   "result": {
     "id": "zhizi:book_ingestor",

@@ -251,9 +251,9 @@ public final class SfmDispatch {
                     var face = endpoint.machineFace(cn.blockforge.zhizi.access.EndpointRef.Face.valueOf(side.toUpperCase(Locale.ROOT)));
                     var pos = endpoint.targetPosition();
                     boolean capable = switch (workspace.channel(channel).kind()) {
-                        case ITEM -> level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, pos, face) != null;
-                        case FLUID -> level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, pos, face) != null;
-                        case ENERGY -> level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, pos, face) != null;
+                        case ITEM -> level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, pos, face) != null;
+                        case FLUID -> level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Fluid.BLOCK, pos, face) != null;
+                        case ENERGY -> level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Energy.BLOCK, pos, face) != null;
                         default -> true;
                     };
                     if (!capable) continue;

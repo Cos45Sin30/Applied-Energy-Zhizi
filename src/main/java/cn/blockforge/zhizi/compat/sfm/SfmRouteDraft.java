@@ -4,7 +4,7 @@ import cn.blockforge.zhizi.logic.DispatchWorkspace;
 import cn.blockforge.zhizi.logic.ResourceFilter;
 import java.util.*;
 import java.util.regex.Pattern;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** A parsed script whose labels may be bound after the channels have been reserved. */
 public final class SfmRouteDraft {
@@ -338,7 +338,7 @@ public final class SfmRouteDraft {
         } catch (NumberFormatException invalid) { throw error(line, "AMOUNT"); }
     }
     private static String resource(String value, int line) {
-        var resource = ResourceLocation.tryParse(value);
+        var resource = Identifier.tryParse(value);
         if (resource == null || !value.contains(":") || value.length() > 128) throw error(line, "RESOURCE");
         return resource.toString();
     }

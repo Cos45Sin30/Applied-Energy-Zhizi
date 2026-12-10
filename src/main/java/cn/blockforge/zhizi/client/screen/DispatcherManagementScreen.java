@@ -13,8 +13,10 @@ import cn.blockforge.zhizi.search.PinyinSearch;
 import com.google.gson.*;
 import java.util.*;
 import java.util.function.*;
-import net.minecraft.Util;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.util.Util;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.BlockPos;
@@ -26,7 +28,7 @@ import static cn.blockforge.zhizi.client.screen.UiText.*;
 
 /** Fixed terminal workspace; draft UUIDs and all world authority remain server validated. */
 public final class DispatcherManagementScreen extends AbstractContainerScreen<DispatcherManagementMenu> {
-    private static final net.minecraft.resources.ResourceLocation AE_FRAME=net.minecraft.resources.ResourceLocation.parse("ae2:textures/guis/terminal.png");
+    private static final net.minecraft.resources.Identifier AE_FRAME=net.minecraft.resources.Identifier.parse("ae2:textures/guis/terminal.png");
     private final DraftEditorModel model;
     private ManagementCommandCodec codec;
     private AeKeyJsonCodec keys;
@@ -561,9 +563,11 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
             var client=net.minecraft.client.Minecraft.getInstance();
             return client.player!=null&&client.player.containerMenu instanceof DispatcherManagementMenu current
                 &&current.containerId==snapshot.containerId()&&current.openData().sessionId().equals(snapshot.sessionId())
-                &&(client.screen instanceof DispatcherManagementScreen screen?screen.model.matches(snapshot):snapshot.requestId()==0);
-        },snapshot->{var client=net.minecraft.client.Minecraft.getInstance();if(client.screen instanceof DispatcherManagementScreen screen&&screen.accepts(snapshot))screen.receive(snapshot);});
+                &&(cn.blockforge.zhizi.client.ClientScreens.current(client) instanceof DispatcherManagementScreen screen?screen.model.matches(snapshot):snapshot.requestId()==0);
+        },snapshot->{var client=net.minecraft.client.Minecraft.getInstance();if(cn.blockforge.zhizi.client.ClientScreens.current(client) instanceof DispatcherManagementScreen screen&&screen.accepts(snapshot))screen.receive(snapshot);});
     }
+    private int panelWidth, panelHeight;
+
     public DispatcherManagementScreen(DispatcherManagementMenu menu,Inventory inventory,Component title){
         super(menu,inventory,title);model=new DraftEditorModel(menu.containerId,menu.openData().sessionId());
         resumeView = LAST_VIEWS.get(menu.openData().anchor().instanceId());
@@ -606,11 +610,11 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
             if (operation == ManagementRequest.Operation.SFM_IMPORT && details.has("issues")) {
                 for (var issue : details.getAsJsonArray("issues")) {
                     var row = issue.getAsJsonObject();
-                    minecraft.player.displayClientMessage(tr("sfm.bad_line", "SFM line %s: %s",
+                    cn.blockforge.zhizi.persistence.CompoundTags.playerMessage(minecraft.player, tr("sfm.bad_line", "SFM line %s: %s",
                         row.get("line").getAsInt(), row.get("reason").getAsString()), false);
                 }
             } else if (details.has("line")) {
-                minecraft.player.displayClientMessage(tr(operation == ManagementRequest.Operation.SFM_IMPORT
+                cn.blockforge.zhizi.persistence.CompoundTags.playerMessage(minecraft.player, tr(operation == ManagementRequest.Operation.SFM_IMPORT
                     ? "sfm.bad_line" : "sfm.bad_channel", operation == ManagementRequest.Operation.SFM_IMPORT
                     ? "SFM line %s: %s" : "Channel %s: %s", details.get("line").getAsInt(), details.get("reason").getAsString()), false);
             }
@@ -634,7 +638,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
                 case LOCATE_DEVICE -> {
                     var pos = new BlockPos(details.get("x").getAsInt(), details.get("y").getAsInt(), details.get("z").getAsInt());
                     var dimension = text(details, "dimension");
-                    minecraft.player.displayClientMessage(tr("workspace.located", "Device %s · %s · %s, %s, %s",
+                    cn.blockforge.zhizi.persistence.CompoundTags.playerMessage(minecraft.player, tr("workspace.located", "Device %s · %s · %s, %s, %s",
                         text(details, "id"), dimension, pos.getX(), pos.getY(), pos.getZ()), false);
                     cn.blockforge.zhizi.client.DeviceHighlight.show(minecraft.level, dimension, pos);
                     onClose();
@@ -645,9 +649,9 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
                     localError = "";
                     fields.remove("panel-name");
                     if (details.has("sfmWaitingChannels") && details.get("sfmWaitingChannels").getAsInt() > 0)
-                        minecraft.player.displayClientMessage(tr("sfm.waiting_channels",
+                        cn.blockforge.zhizi.persistence.CompoundTags.playerMessage(minecraft.player, tr("sfm.waiting_channels",
                             "%s more routes are queued for vacant channels.", details.get("sfmWaitingChannels").getAsInt()), false);
-                    if (details.has("sfmPending")) minecraft.player.displayClientMessage(tr("sfm.staged",
+                    if (details.has("sfmPending")) cn.blockforge.zhizi.persistence.CompoundTags.playerMessage(minecraft.player, tr("sfm.staged",
                         "SFM channels reserved. Awaiting %s labels.", details.get("sfmPending").getAsInt()), false);
                     panelName = text(details, "panelName");
                     receiveChannelSettings(details, true);
@@ -664,7 +668,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
                     var lines = new ArrayList<String>();
                     for (var line : details.getAsJsonArray("lines")) lines.add(line.getAsString());
                     minecraft.keyboardHandler.setClipboard(String.join("\n", lines));
-                    minecraft.player.displayClientMessage(tr("sfm.copied", "Copied SFM program"), true);
+                    cn.blockforge.zhizi.persistence.CompoundTags.playerMessage(minecraft.player, tr("sfm.copied", "Copied SFM program"), true);
                 }
                 case GET_VARIABLE, GET_RULE -> receiveEntry(operation, details);
                 case DEVICES, VARIABLES, RULES, DISCOVER -> {
@@ -1190,15 +1194,15 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
         int fullWidth = programmer() ? DispatcherManagementMenu.PROGRAMMER_WIDTH : DispatcherManagementMenu.DISPATCH_WIDTH;
         compactWidth = (fullWidth + (hasSfmSidebar() ? SFM_SIDE_WIDTH : 0)) * preferredScale > usableWidth;
         compactHeight = (DispatcherManagementMenu.SCREEN_HEIGHT + FRAME_BORDER) * preferredScale > usableHeight;
-        imageWidth = compactWidth ? cardAreaX() + 83 : fullWidth;
-        imageHeight = compactHeight ? 246 : DispatcherManagementMenu.SCREEN_HEIGHT;
-        panelScale = Math.min(preferredScale, Math.min(usableWidth / (double) (imageWidth + sfmSideWidth() + 2 * FRAME_BORDER),
-            usableHeight / (double) (imageHeight + FRAME_BORDER)));
+        panelWidth = compactWidth ? cardAreaX() + 83 : fullWidth;
+        panelHeight = compactHeight ? 246 : DispatcherManagementMenu.SCREEN_HEIGHT;
+        panelScale = Math.min(preferredScale, Math.min(usableWidth / (double) (panelWidth + sfmSideWidth() + 2 * FRAME_BORDER),
+            usableHeight / (double) (panelHeight + FRAME_BORDER)));
         double pixelScale = Math.floor(panelScale * guiScale);
         if (pixelScale >= 2 && pixelScale >= panelScale * guiScale * 0.90) panelScale = pixelScale / guiScale;
         super.init();
-        leftPos += sfmSideWidth() / 2;
-        topPos += FRAME_BORDER / 2;
+        leftPos = (width - panelWidth + sfmSideWidth()) / 2;
+        topPos = (height - panelHeight + FRAME_BORDER) / 2;
         layoutSlots();
         if (!allChannels) {
             if (selectedChannel <= channelScroll) channelScroll = selectedChannel - 1;
@@ -1210,7 +1214,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
     }
 
     private void layoutSlots() {
-        int inventoryX = (imageWidth - 9 * 18 - sfmSideWidth()) / 2;
+        int inventoryX = (panelWidth - 9 * 18 - sfmSideWidth()) / 2;
         int inventoryY = compactHeight ? 167 : 244;
         for (int index = 0; index < DispatcherManagementMenu.FIRST_CARD; index++) {
             int rowY = index < 27 ? index / 9 * 18 : 58;
@@ -1425,12 +1429,12 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
                 var copyCode = button(Component.literal("⇧"), leftPos + gunX() - 21, topPos + 5, 18, 16,
                     () -> queue(ManagementRequest.Operation.SFM_EXPORT, null, 0));
                 copyCode.setTooltip(Tooltip.create(tr("sfm.export", "Copy SFM code")));
-                var clearSfm = button(Component.literal("×"), leftPos + gunX() + 20, topPos + 5,
+                var clearSfm = button(Component.literal("×"), leftPos + gunX() + (cn.blockforge.zhizi.compat.sfm.SfmLabels.labelGunAvailable() ? 20 : 0), topPos + 5,
                     18, 16, () -> { if (writable()) deletion = Deletion.SFM; });
                 clearSfm.active = editable;
                 clearSfm.setTooltip(Tooltip.create(tr("sfm.clear", "Delete SFM data")));
             }
-            button(tr("form.management", "Management"), leftPos + imageWidth - 75, topPos + 5, 67, 16, this::managementForm);
+            button(tr("form.management", "Management"), leftPos + panelWidth - 75, topPos + 5, 67, 16, this::managementForm);
         }
         if (workspaceOpen && programmer()) {
             button(tr("form.dispatchers", "Dispatchers"), leftPos + editorEnd() - 72, topPos + 6, 65, 16, this::dispatcherPicker);
@@ -1463,7 +1467,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
         if (!editable || pendingSfmImport != null) return;
         String code = minecraft.keyboardHandler.getClipboard();
         if (code.isBlank()) {
-            minecraft.player.displayClientMessage(tr("sfm.clipboard_empty", "The clipboard has no SFM script."), false);
+            cn.blockforge.zhizi.persistence.CompoundTags.playerMessage(minecraft.player, tr("sfm.clipboard_empty", "The clipboard has no SFM script."), false);
             return;
         }
         if (code.length() > 10_000) throw new IllegalArgumentException("BYTE_LIMIT");
@@ -1865,19 +1869,19 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
             this.innerColor = innerColor;
         }
 
-        @Override public void onPress() {
+        @Override public void onPress(net.minecraft.client.input.InputWithModifiers input) {
             safe(command);
         }
 
-        @Override protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float tick) {
+        @Override protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tick) {
             int x = getX(), y = getY(), w = getWidth(), h = getHeight();
             graphics.fill(x, y, x + w, y + h, sectionBorder ? ZhiziPanelTheme.GREEN : selected ? 0xFF385A80 : 0xFF6A6F7D);
             graphics.fill(x + 1, y + 1, x + w - 1, y + h - 1, solid && innerColor != 0 ? innerColor
                 : isHoveredOrFocused() ? 0xFFD5E4F5 : 0xFFB5BAC9);
-            if (innerColor != 0) graphics.renderOutline(x + 1, y + 1, w - 2, h - 2, innerColor);
+            if (innerColor != 0) graphics.outline(x + 1, y + 1, w - 2, h - 2, innerColor);
             if (kind != null) drawKind(graphics, kind, x + (kindBesideCaption ? 1 : (w - 10) / 2), y + (h - 10) / 2);
             if (!resources.isEmpty()) drawResourceMark(graphics, rotatingMark(resources), x + (w - 16) / 2, y + (h - 16) / 2);
-            if (failureColor != 0) graphics.renderOutline(x, y, w, h, failureColor);
+            if (failureColor != 0) graphics.outline(x, y, w, h, failureColor);
             if (signalChannel >= 0) drawCellText(graphics, Integer.toString(signalChannel), x + w / 2, y + (h - 8) / 2, 0xFFAE2429);
             if (marker != 0) graphics.fill(x + w - 5, y + h - 5, x + w - 2, y + h - 2, marker);
             if (!iconOnly && (glyph != null || !getMessage().getString().isEmpty())) {
@@ -1892,8 +1896,8 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
         }
     }
 
-    private void drawCellText(GuiGraphics graphics, String text, int center, int y, int color) {
-        graphics.drawString(font, text, center - font.width(text) / 2, y, color, false);
+    private void drawCellText(GuiGraphicsExtractor graphics, String text, int center, int y, int color) {
+        graphics.text(font, text, center - font.width(text) / 2, y, color, false);
     }
 
     private static boolean sameFace(DeviceFace left, DeviceFace right) {
@@ -2074,8 +2078,8 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
         var details = deviceDetails.get(face.device().id());
         if (isMainNetwork(face) || details != null && !details.has("boundingTarget")
             && details.has("onMainNetwork") && details.get("onMainNetwork").getAsBoolean())
-            return net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
-            net.minecraft.resources.ResourceLocation.parse("ae2:controller")).getDefaultInstance();
+            return net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(
+            net.minecraft.resources.Identifier.parse("ae2:controller")).getDefaultInstance();
         if (details != null && details.has("targetAir") && details.get("targetAir").getAsBoolean()) {
             var setting = logicCells.get(new DispatchWorkspace.Placement(selectedChannel, face.device().id(), face.face()));
             if (setting != null && setting.mode() == LogicChannel.Mode.STATE) return new ItemStack(net.minecraft.world.item.Items.ENCHANTED_GOLDEN_APPLE);
@@ -2095,14 +2099,14 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
     private ItemStack machineStack(DeviceFace face) {
         var details = deviceDetails.get(face.device().id());
         if (details != null) {
-            var id = net.minecraft.resources.ResourceLocation.tryParse(text(details, "itemId"));
+            var id = net.minecraft.resources.Identifier.tryParse(text(details, "itemId"));
             if (id != null && net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(id)) {
-                return net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id).getDefaultInstance();
+                return net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(id).getDefaultInstance();
             }
             if (details.has("boundingTarget")) return ItemStack.EMPTY;
         }
         if (face.target() == null || minecraft.level == null
-            || !minecraft.level.dimension().location().toString().equals(face.device().dimension())
+            || !minecraft.level.dimension().identifier().toString().equals(face.device().dimension())
             || !minecraft.level.hasChunkAt(face.target())) return ItemStack.EMPTY;
         return minecraft.level.getBlockState(face.target()).getBlock().asItem().getDefaultInstance();
     }
@@ -2939,11 +2943,11 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
         }, draft.mode == null, 0);
     }
 
-    private static void drawKind(GuiGraphics graphics, DispatchWorkspace.ChannelKind kind, int x, int y) {
+    private static void drawKind(GuiGraphicsExtractor graphics, DispatchWorkspace.ChannelKind kind, int x, int y) {
         switch (kind) {
             case LOGIC -> {
                 graphics.fill(x, y+1, x+10, y+9, 0xFF203C39);
-                graphics.renderOutline(x+1, y+2, 3, 4, 0xFF84E8B0);
+                graphics.outline(x+1, y+2, 3, 4, 0xFF84E8B0);
                 graphics.fill(x+6, y+4, x+7, y+8, 0xFFDAFFC1);
                 graphics.fill(x+5, y+4, x+7, y+5, 0xFFDAFFC1);
                 graphics.fill(x+2, y+7, x+5, y+8, 0xFF478B79);
@@ -3210,7 +3214,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
                 rows.add(action("rename", "Rename", () -> apply(new EditCommand.Rename(
                     menu.openData().anchor().instanceId(), fields.getOrDefault("panel-name", panelName))), editable));
             }
-            
+
             rows.add(action("tab.discover","Dispatchers",()->{pageOffset=0;queue(ManagementRequest.Operation.DISCOVER,null,0);show("Dispatchers",()->{var out=new ArrayList<FormRow>();for(var row:dispatchers.values())out.add(FormRow.button(Component.literal(row.name()),()->select(row.id()),true));return out;},true);},true));
             rows.add(action("tab.diagnostics","Diagnostics",()->{queue(ManagementRequest.Operation.DIAGNOSTICS,null,0);show("Diagnostics",()->{var out=new ArrayList<FormRow>();for(var entry:diagnostics.entrySet())if(entry.getValue().isJsonPrimitive())out.add(FormRow.note(tr("diagnostic."+entry.getKey(),entry.getKey()+": %s",friendly(entry.getValue().getAsString()))));return out;},true);},true));
             rows.add(action("tab.resources","Resources",()->{pageOffset=0;queue(ManagementRequest.Operation.RESOURCES,null,0);show("Resources",this::recoveryResourceRows,true);},true));
@@ -3907,40 +3911,40 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
     }
     private Component mode(ExpressionDraft.Mode mode){return switch(mode){case LITERAL->tr("literal","Literal");case REFERENCE->tr("reference","Variable reference");case READ->tr("read","Resource read");case OPERATION->tr("operation","Nested operation");};}
     private Component operator(Program.Operator op){return tr("operator."+op.name().toLowerCase(Locale.ROOT),switch(op){case AND->"AND";case OR->"OR";case NOT->"NOT";case EQ->"Equal (=)";case NE->"Not equal (≠)";case LT->"Less than (<)";case LE->"At most (≤)";case GT->"Greater than (>)";case GE->"At least (≥)";case ADD->"Add (+)";case SUBTRACT->"Subtract (−)";case MULTIPLY->"Multiply (×)";case DIVIDE->"Divide (÷)";case MAX_SIGNAL->"Highest redstone signal";case SIGNAL_WHEN->"Conditional redstone signal";});}
-    @Override protected void renderBg(GuiGraphics graphics, float tick, int mouseX, int mouseY) {
-        int x = leftPos, y = topPos, w = imageWidth;
+    private void extractPanelBackground(GuiGraphicsExtractor graphics, float tick, int mouseX, int mouseY) {
+        int x = leftPos, y = topPos, w = panelWidth;
         int panelLeft = x - sfmSideWidth();
         int panelWidth = w + sfmSideWidth();
         ZhiziPanelTheme.frame(graphics, panelLeft, y, panelWidth, panelBottom() + 3);
         for (int dx = 0; dx < panelWidth; dx += 16) {
             int length = Math.min(16, panelWidth - dx);
-            graphics.blit(AE_FRAME, panelLeft + dx, y, 8, 0, length, 4, 256, 256);
-            graphics.blit(AE_FRAME, panelLeft + dx, y + panelBottom(), 8, 166, length, 4, 256, 256);
+            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, AE_FRAME, panelLeft + dx, y, 8, 0, length, 4, 256, 256);
+            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, AE_FRAME, panelLeft + dx, y + panelBottom(), 8, 166, length, 4, 256, 256);
         }
         for (int dy = 4; dy < panelBottom(); dy += 16) {
             int length = Math.min(16, panelBottom() - dy);
-            graphics.blit(AE_FRAME, panelLeft, y + dy, 0, 4, 4, length, 256, 256);
-            graphics.blit(AE_FRAME, x + w - 4, y + dy, 191, 4, 4, length, 256, 256);
+            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, AE_FRAME, panelLeft, y + dy, 0, 4, 4, length, 256, 256);
+            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, AE_FRAME, x + w - 4, y + dy, 191, 4, 4, length, 256, 256);
         }
         if (sfmSidebarVisible() && workspaceOpen) {
             int right = compactWidth ? x + matrixWidth() + 6 : x + 3;
             graphics.fill(panelLeft + 3, sfmTop(), right, y + panelBottom(), 0xFFCCD0DC);
             var heading = tr("sfm.labels", "SFM labels");
-            graphics.drawString(font, heading, panelLeft + 7, sfmTop() + 6, 0xFF303340, false);
+            graphics.text(font, heading, panelLeft + 7, sfmTop() + 6, 0xFF303340, false);
             ZhiziPanelTheme.underline(graphics, panelLeft + 7, sfmTop() + 16, font.width(heading));
         }
         var title = programmer() ? Component.translatable("menu.zhizi.integration")
             : panelName.isEmpty() ? tr("workspace.title", "Dispatch panel") : Component.literal(panelName);
         int titleY = !compactWidth && !programmer() && workspaceOpen ? y + 27 : y + 9;
         int titleWidth = !programmer() && workspaceOpen ? 61 : 140;
-        graphics.drawString(font, font.plainSubstrByWidth(title.getString(), titleWidth), x + 9, titleY, 0xFF303340, false);
+        graphics.text(font, font.plainSubstrByWidth(title.getString(), titleWidth), x + 9, titleY, 0xFF303340, false);
         ZhiziPanelTheme.underline(graphics, x + 9, titleY + 9, Math.min(titleWidth, font.width(title)));
         if (matrixVisible()) {
             graphics.fill(x + 7, y + 40, x + matrixWidth() + 6, y + panelBottom(), ZhiziPanelTheme.REGION);
             if (!allChannels && deviceFaceCount == 0) {
                 var empty = search.isBlank() ? tr("workspace.channel_no_devices", "No configured devices. Use ∞ to show all.")
                     : tr("workspace.channel_no_matches", "No configured devices match the search.");
-                graphics.drawString(font, font.plainSubstrByWidth(empty.getString(), matrixWidth() - 12),
+                graphics.text(font, font.plainSubstrByWidth(empty.getString(), matrixWidth() - 12),
                     x + 10, y + MATRIX_TOP + 4, 0xFF434D5F, false);
             }
             drawScrollbar(graphics, x + matrixWidth(), y + MATRIX_TOP,
@@ -3962,13 +3966,13 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
         }
         graphics.fill(x + cardAreaX() - 5, y + 23, x + w - 6, y + cardAreaY() + 78, 0xFFCCD0DC);
         var cardTitle = tr("cards.storage", "Dispatch cards");
-        graphics.drawString(font, cardTitle, x + cardAreaX(), y + cardAreaY() - 22, 0xFF303340, false);
+        graphics.text(font, cardTitle, x + cardAreaX(), y + cardAreaY() - 22, 0xFF303340, false);
         ZhiziPanelTheme.underline(graphics, x + cardAreaX(), y + cardAreaY() - 12, font.width(cardTitle));
         if (!programmer() && menu.slots.get(menu.firstUpgradeSlot()).isActive()) {
             int left = x + cardAreaX() - 4;
             graphics.fill(left, y + upgradeY() - 16, x + w - 6, y + upgradeY() + 18, 0xFFCCD0DC);
             var upgradeTitle = tr("logic.group.upgrades", "Break upgrades");
-            graphics.drawString(font, upgradeTitle, left + 4, y + upgradeY() - 12, 0xFF303340, false);
+            graphics.text(font, upgradeTitle, left + 4, y + upgradeY() - 12, 0xFF303340, false);
             ZhiziPanelTheme.underline(graphics, left + 4, y + upgradeY() - 2, font.width(upgradeTitle));
         }
         if (editingEntry) drawScrollbar(graphics, x + EDITOR_X - 10, y + PALETTE_TOP, visiblePaletteRows() * PALETTE_PITCH - 1,
@@ -3989,7 +3993,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
         }
     }
 
-    private static void drawLabelGunOutline(GuiGraphics graphics, int x, int y) {
+    private static void drawLabelGunOutline(GuiGraphicsExtractor graphics, int x, int y) {
         int gray = 0xFFD2D2D2;
         graphics.fill(x + 3, y + 4, x + 13, y + 5, gray);
         graphics.fill(x + 3, y + 5, x + 4, y + 8, gray);
@@ -4001,7 +4005,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
         graphics.fill(x + 5, y + 12, x + 9, y + 13, gray);
     }
 
-    private static void drawCardOutline(GuiGraphics graphics, int x, int y, boolean paper) {
+    private static void drawCardOutline(GuiGraphicsExtractor graphics, int x, int y, boolean paper) {
         int color = paper ? 0xFFE0DEE0 : 0xFFBCD1C2;
         int left = x + (paper ? 4 : 3);
         int right = x + (paper ? 12 : 13);
@@ -4029,7 +4033,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
         queuePort(inspectedCell, portDraft, 0);
     }
 
-    private static void drawScrollbar(GuiGraphics graphics, int x, int y, int height, int scroll, int total, int visible) {
+    private static void drawScrollbar(GuiGraphicsExtractor graphics, int x, int y, int height, int scroll, int total, int visible) {
         if (total <= visible) return;
         ZhiziPanelTheme.scrollbar(graphics, x, y, 5, height);
         int thumb = Math.max(9, height * visible / total);
@@ -4039,14 +4043,13 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
     }
 
     private boolean hasDeviceModel(DeviceFace face, ItemStack stack) {
-        return !stack.isEmpty() && (isMainNetwork(face) || minecraft.getItemRenderer().getModel(stack, minecraft.level, null, 0)
-            != minecraft.getModelManager().getMissingModel());
+        return !stack.isEmpty();
     }
 
-    private void drawDeviceIcon(GuiGraphics graphics, DeviceIcon icon) {
+    private void drawDeviceIcon(GuiGraphicsExtractor graphics, DeviceIcon icon) {
         ItemStack stack = deviceStack(icon.face());
         if (hasDeviceModel(icon.face(), stack)) {
-            graphics.renderItem(stack, icon.x(), icon.y());
+            graphics.item(stack, icon.x(), icon.y());
             return;
         }
         String label = displaySfmLabel(icon.face());
@@ -4054,17 +4057,19 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
             int[] han = label.codePoints().filter(cp -> Character.UnicodeScript.of(cp) == Character.UnicodeScript.HAN).toArray();
             String shortLabel = han.length > 0 ? new String(han, Math.max(0, han.length - 2), Math.min(2, han.length))
                 : label.substring(0, label.offsetByCodePoints(0, Math.min(3, label.codePointCount(0, label.length()))));
-            graphics.pose().pushPose();
-            graphics.pose().translate(icon.x() + 8, icon.y() + 4, 0);
+            graphics.pose().pushMatrix();
+            graphics.pose().translate(icon.x() + 8, icon.y() + 4);
             float scale = Math.min(1, 17f / Math.max(1, font.width(shortLabel)));
-            graphics.pose().scale(scale, scale, 1);
-            graphics.drawString(font, shortLabel, -font.width(shortLabel) / 2, 0, 0xFF244637, false);
-            graphics.pose().popPose();
+            graphics.pose().scale(scale, scale);
+            graphics.text(font, shortLabel, -font.width(shortLabel) / 2, 0, 0xFF244637, false);
+            graphics.pose().popMatrix();
         }
     }
 
     private boolean owned(ManagementSnapshot.Row row){if ("ME".equals(row.kind())) return row.editable();var detail=deviceDetails.get(row.id());return detail!=null&&Objects.equals(text(detail,"claim"),String.valueOf(model.selection()));}
-    @Override public boolean mouseClicked(double mouseX,double mouseY,int button){
+    @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x(), mouseY = event.y();
+        int button = event.button();
         double mx = fromScreen(mouseX, width);
         double my = fromScreen(mouseY, height);
         if (deletion != null) {
@@ -4074,13 +4079,13 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
                 finishDeletion(mx < x + 72);
             return true;
         }
-        if (programmer() && (button == 0 || button == 1) && !hasShiftDown()
-            && !minecraft.options.touchscreen().get()) {
+        if (programmer() && (button == 0 || button == 1) && !event.hasShiftDown()
+           ) {
             for (int i = DispatcherManagementMenu.FIRST_CARD; i < menu.firstStorageSlot(); i++) {
                 var slot = menu.slots.get(i);
                 if (!isHovering(slot.x, slot.y, 16, 16, mx, my)) continue;
                 ghostGesture = true;
-                slotClicked(slot, slot.index, button, net.minecraft.world.inventory.ClickType.PICKUP);
+                slotClicked(slot, slot.index, button, net.minecraft.world.inventory.ContainerInput.PICKUP);
                 return true;
             }
         }
@@ -4092,7 +4097,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
             }
             return true;
         }
-        if (!programmer() && portDraft != null && form == null && button == 0 && !hasShiftDown() && menu.getCarried().isEmpty()) {
+        if (!programmer() && portDraft != null && form == null && button == 0 && !event.hasShiftDown() && menu.getCarried().isEmpty()) {
             for (int index = DispatcherManagementMenu.FIRST_CARD; index < menu.slots.size(); index++) {
                 var slot = menu.slots.get(index);
                 if (!slot.hasItem() || !isHovering(slot.x, slot.y, 16, 16, mx, my)) continue;
@@ -4120,7 +4125,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
             ghostGesture = true;
             return true;
         }
-        if (button == 0 && !hasShiftDown() && menu.getCarried().isEmpty() && !ghostTargets().isEmpty()) {
+        if (button == 0 && !event.hasShiftDown() && menu.getCarried().isEmpty() && !ghostTargets().isEmpty()) {
             for (var slot : menu.slots) {
                 if (slot.hasItem() && isHovering(slot.x, slot.y, 16, 16, mx, my)) {
                     var stack = slot.getItem();
@@ -4132,9 +4137,11 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
                 }
             }
         }
-        ghostGesture=children().stream().anyMatch(c->c instanceof AbstractWidget widget&&widget.isMouseOver(mx,my));return super.mouseClicked(mx,my,button);
+        ghostGesture=children().stream().anyMatch(c->c instanceof AbstractWidget widget&&widget.isMouseOver(mx,my));return super.mouseClicked(new MouseButtonEvent(mx, my, event.buttonInfo()), doubleClick);
     }
-    @Override public boolean mouseReleased(double x,double y,int button){
+    @Override public boolean mouseReleased(MouseButtonEvent event) {
+        double x = event.x(), y = event.y();
+        int button = event.button();
         x = fromScreen(x, width);
         y = fromScreen(y, height);
         if (matrixBarDrag || inspectorBarDrag || channelBarDrag || paletteDrag) {
@@ -4146,8 +4153,8 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
             draggedCard = ItemStack.EMPTY;
             if (draggingCard && overCardBinding(x, y)) setCardBinding(card);
             if (!draggingCard) {
-                super.mouseClicked(cardStartX, cardStartY, button);
-                super.mouseReleased(x, y, button);
+                super.mouseClicked(new MouseButtonEvent(cardStartX, cardStartY, event.buttonInfo()), false);
+                super.mouseReleased(new MouseButtonEvent(x, y, event.buttonInfo()));
             }
             draggingCard = false;
             return true;
@@ -4162,13 +4169,15 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
                 var mark = markFromStack(stack, target.type());
                 if (mark != null) acceptGhost(target, mark);
             } else if (!moved) {
-                super.mouseClicked(markStartX, markStartY, button);
-                super.mouseReleased(x, y, button);
+                super.mouseClicked(new MouseButtonEvent(markStartX, markStartY, event.buttonInfo()), false);
+                super.mouseReleased(new MouseButtonEvent(x, y, event.buttonInfo()));
             }
             return true;
         }
-        if(ghostGesture){ghostGesture=false;for(var child:children())child.mouseReleased(x,y,button);return true;}return super.mouseReleased(x,y,button);}
-    @Override public boolean mouseDragged(double x,double y,int button,double dx,double dy){
+        if(ghostGesture){ghostGesture=false;for(var child:children())child.mouseReleased(new MouseButtonEvent(x, y, event.buttonInfo()));return true;}return super.mouseReleased(new MouseButtonEvent(x, y, event.buttonInfo()));}
+    @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        double x = event.x(), y = event.y();
+        int button = event.button();
         x = fromScreen(x, width);
         y = fromScreen(y, height);
         if (button == 0 && !draggedCard.isEmpty()) {
@@ -4180,7 +4189,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
             draggingMark |= Math.abs(x - markStartX) >= 3 || Math.abs(y - markStartY) >= 3;
             return true;
         }
-        return ghostGesture || super.mouseDragged(x,y,button,dx / panelScale,dy / panelScale);
+        return ghostGesture || super.mouseDragged(new MouseButtonEvent(x, y, event.buttonInfo()),dx / panelScale,dy / panelScale);
     }
 
     private GhostTarget ghostAt(double x, double y) {
@@ -4259,10 +4268,11 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
     private double fromScreen(double coordinate, int extent) { return (coordinate - panelOrigin(extent)) / panelScale; }
     private double toScreen(double coordinate, int extent) { return panelOrigin(extent) + coordinate * panelScale; }
 
-    @Override public int getGuiLeft() { return (int) Math.floor(toScreen(leftPos - sfmSideWidth() - FRAME_BORDER, width)); }
-    @Override public int getGuiTop() { return (int) Math.floor(toScreen(topPos - FRAME_BORDER, height)); }
-    @Override public int getXSize() { return (int) Math.ceil(toScreen(leftPos + imageWidth + FRAME_BORDER, width)) - getGuiLeft(); }
-    @Override public int getYSize() { return (int) Math.ceil(toScreen(topPos + imageHeight, height)) - getGuiTop(); }
+    public net.minecraft.client.renderer.Rect2i panelArea() {
+        int leftInset = sfmSideWidth() + FRAME_BORDER;
+        return screenArea(new net.minecraft.client.renderer.Rect2i(leftPos - leftInset, topPos - FRAME_BORDER,
+            panelWidth + leftInset + FRAME_BORDER, panelHeight + FRAME_BORDER));
+    }
     public boolean acceptGhost(GhostTarget target,ResourceMark mark){
         if (!writable() || target == null || !Objects.equals(target.dispatcher(), model.selection())
             || !Objects.equals(target.endpoint(), selectedEndpoint) || !Objects.equals(target.rule(), selectedRule)
@@ -4320,48 +4330,39 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
         return keys.get((int) (Util.getMillis() / 1000 % keys.size()));
     }
 
-    private void drawResourceMark(GuiGraphics graphics, ResourceMark mark, int iconX, int iconY) {
+    private void drawResourceMark(GuiGraphicsExtractor graphics, ResourceMark mark, int iconX, int iconY) {
         if (mark.key() instanceof appeng.api.stacks.AEKey key) {
-            appeng.api.client.AEKeyRendering.drawInGui(minecraft, graphics, iconX, iconY, key);
+            appeng.client.api.AEKeyRendering.drawInGui(minecraft, graphics, iconX, iconY, key);
         }
         else if(mark.key() instanceof cn.blockforge.zhizi.access.ResourceKeys.Chemical){
-            var icon=cn.blockforge.zhizi.compat.mekanism.ChemicalSupport.icon(mark);
-            if(icon.isPresent()){
-                int tint=icon.get().tint();var sprite=minecraft.getTextureAtlas(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS).apply(icon.get().texture());
-                graphics.setColor(((tint>>16)&255)/255f,((tint>>8)&255)/255f,(tint&255)/255f,1);
-                try {
-                    graphics.blit(iconX,iconY,0,16,16,sprite);
-                } finally {
-                    graphics.setColor(1,1,1,1);
-                }
-            }
+            graphics.text(font, "?", iconX + 5, iconY + 4, 0xffd9dce6, false);
         }
     }
-    @Override protected void renderLabels(GuiGraphics graphics,int mouseX,int mouseY){}
-    @Override public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        graphics.pose().pushPose();
+    @Override protected void extractLabels(GuiGraphicsExtractor graphics,int mouseX,int mouseY){}
+    @Override public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        extractTransparentBackground(graphics);
+        graphics.pose().pushMatrix();
         try {
-            graphics.pose().scale((float) (1 / panelScale), (float) (1 / panelScale), 1);
-            graphics.pose().translate(-toScreen(0, width), -toScreen(0, height), 0);
-            renderTransparentBackground(graphics);
+            graphics.pose().translate((float)toScreen(0, width), (float)toScreen(0, height));
+            graphics.pose().scale((float)panelScale, (float)panelScale);
+            extractPanelBackground(graphics, partialTick, mouseX, mouseY);
         } finally {
-            graphics.pose().popPose();
+            graphics.pose().popMatrix();
         }
-        renderBg(graphics, partialTick, mouseX, mouseY);
     }
-    @Override public void render(GuiGraphics graphics,int mouseX,int mouseY,float partialTick){
-        graphics.pose().pushPose();
+    @Override public void extractRenderState(GuiGraphicsExtractor graphics,int mouseX,int mouseY,float partialTick){
+        graphics.pose().pushMatrix();
         try {
-            graphics.pose().translate(toScreen(0, width), toScreen(0, height), 0);
-            graphics.pose().scale((float) panelScale, (float) panelScale, 1);
+            graphics.pose().translate((float)toScreen(0, width), (float)toScreen(0, height));
+            graphics.pose().scale((float) panelScale, (float) panelScale);
             renderPanel(graphics, (int) fromScreen(mouseX, width), (int) fromScreen(mouseY, height), partialTick);
         } finally {
-            graphics.pose().popPose();
+            graphics.pose().popMatrix();
         }
     }
 
-    private void renderPanel(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics,mouseX,mouseY,partialTick);
+    private void renderPanel(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics,mouseX,mouseY,partialTick);
         for(var icon:deviceIcons)drawDeviceIcon(graphics,icon);
         for(var target:ghosts){
             var field=ghostRows.values().stream().filter(f->f.id().equals(target.field())).findFirst().orElse(null);
@@ -4371,14 +4372,14 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
             int iconX=target.area().getX()+1,iconY=target.area().getY()+1;
             drawResourceMark(graphics, rotatingMark(keys), iconX, iconY);
         }
-        for(var label:labels){String full=label.text().getString();String clipped=font.plainSubstrByWidth(full,Math.max(4,label.width()));graphics.drawString(font,clipped,label.x(),label.y(),0xFF303030,false);
+        for(var label:labels){String full=label.text().getString();String clipped=font.plainSubstrByWidth(full,Math.max(4,label.width()));graphics.text(font,clipped,label.x(),label.y(),0xFF303030,false);
             if (label.y() == topPos + 28) ZhiziPanelTheme.underline(graphics, label.x(), label.y() + 10, font.width(clipped));
-            if(mouseX>=label.x()&&mouseX<label.x()+label.width()&&mouseY>=label.y()-2&&mouseY<label.y()+11&&clipped.length()<full.length())setTooltipForNextRenderPass(label.text());}
-        if (!programmer() && menu.labelGunSlot() < menu.slots.size() && menu.labelGun().isEmpty()) {
+            if(mouseX>=label.x()&&mouseX<label.x()+label.width()&&mouseY>=label.y()-2&&mouseY<label.y()+11&&clipped.length()<full.length())graphics.setTooltipForNextFrame(label.text(), mouseX, mouseY);}
+        if (!programmer() && cn.blockforge.zhizi.compat.sfm.SfmLabels.labelGunAvailable() && menu.labelGun().isEmpty()) {
             int gunX = leftPos + gunX();
             int gunY = topPos + DispatcherManagementMenu.LABEL_GUN_Y;
             if (mouseX >= gunX && mouseX < gunX + 16 && mouseY >= gunY && mouseY < gunY + 16)
-                graphics.renderTooltip(font, tr("sfm.gun_slot", "Copy panel labels to a label gun"), mouseX, mouseY);
+                graphics.setTooltipForNextFrame(font, tr("sfm.gun_slot", "Copy panel labels to a label gun"), mouseX, mouseY);
         }
         var status = statusLine();
         if (status != null) {
@@ -4387,29 +4388,29 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
             int statusWidth = compactWidth && !programmer() ? 44 : 75;
             String full = status.getString();
             String clipped = font.plainSubstrByWidth(full, statusWidth);
-            graphics.drawString(font, clipped, x, y, color, false);
+            graphics.text(font, clipped, x, y, color, false);
             if (clipped.length() < full.length() && mouseX >= x && mouseX < x + statusWidth && mouseY >= y && mouseY < y + 9)
-                setTooltipForNextRenderPass(status);
+                graphics.setTooltipForNextFrame(status, mouseX, mouseY);
         }
         if (!programmer() && workspaceOpen && !panelName.isEmpty() && font.width(panelName) > 61
             && mouseX >= leftPos + 8 && mouseX < leftPos + 72
             && mouseY >= topPos + (compactWidth ? 5 : 23) && mouseY < topPos + (compactWidth ? 21 : 39))
-            setTooltipForNextRenderPass(Component.literal(panelName));
-        renderTooltip(graphics,mouseX,mouseY);
+            graphics.setTooltipForNextFrame(Component.literal(panelName), mouseX, mouseY);
+
         if (deletion != null) {
             int x = leftPos + ioX() - 18, y = topPos + 75;
-            graphics.pose().pushPose();
-            graphics.pose().translate(0, 0, 350);
+            graphics.pose().pushMatrix();
+
             graphics.fill(x, y, x + 144, y + 52, 0xFF303340);
             graphics.fill(x + 2, y + 2, x + 142, y + 50, 0xFFCCD0DC);
             var prompt = deletion == Deletion.SFM ? tr("sfm.clear_confirm", "Clear SFM data and routes?")
                 : tr("workspace.delete_prompt", "Delete channel %s?", selectedChannel);
-            graphics.drawCenteredString(font, prompt, x + 72, y + 10, 0xFFFFFFFF);
+            graphics.centeredText(font, prompt, x + 72, y + 10, 0xFFFFFFFF);
             graphics.fill(x + 6, y + 28, x + 70, y + 47, 0xFF725450);
             graphics.fill(x + 74, y + 28, x + 138, y + 47, 0xFF555D6E);
-            graphics.drawCenteredString(font, tr("workspace.delete_yes", "Yes"), x + 38, y + 33, 0xFFFFFFFF);
-            graphics.drawCenteredString(font, tr("workspace.delete_no", "No"), x + 106, y + 33, 0xFFFFFFFF);
-            graphics.pose().popPose();
+            graphics.centeredText(font, tr("workspace.delete_yes", "Yes"), x + 38, y + 33, 0xFFFFFFFF);
+            graphics.centeredText(font, tr("workspace.delete_no", "No"), x + 106, y + 33, 0xFFFFFFFF);
+            graphics.pose().popMatrix();
         }
         if (!programmer() && form == null && portDraft != null && portDraft.mode != null
             && inspectedCell != null && inspectedCell.device() != null) {
@@ -4420,29 +4421,29 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
             if (stack.isEmpty()) {
                 drawCardOutline(graphics, leftPos + ioX() + 1, topPos + footerY() + 3, false);
                 if (bound != null) graphics.fill(leftPos + ioX() + 13, topPos + footerY() + 14, leftPos + ioX() + 16, topPos + footerY() + 17, 0xFFC86B56);
-            } else graphics.renderItem(stack, leftPos + ioX() + 1, topPos + footerY() + 3);
+            } else graphics.item(stack, leftPos + ioX() + 1, topPos + footerY() + 3);
             if (overCardBinding(mouseX, mouseY) && bound != null && stack.isEmpty()) {
-                graphics.renderTooltip(font, tr("cards.missing", "Linked card is missing. This connector is paused."), mouseX, mouseY);
+                graphics.setTooltipForNextFrame(font, tr("cards.missing", "Linked card is missing. This connector is paused."), mouseX, mouseY);
             }
         }
         if (programmer()) {
             for (int index = DispatcherManagementMenu.FIRST_CARD; index < menu.firstStorageSlot(); index++) {
                 var slot = menu.slots.get(index);
                 if (slot.hasItem() || !isHovering(slot.x, slot.y, 16, 16, mouseX, mouseY)) continue;
-                graphics.renderTooltip(font, index == DispatcherManagementMenu.FIRST_CARD
+                graphics.setTooltipForNextFrame(font, index == DispatcherManagementMenu.FIRST_CARD
                     ? tr("programmer.paper", "Insert one paper to encode")
                     : tr("programmer.read", "Insert a dispatch card to read or edit"), mouseX, mouseY);
             }
         }
         if (draggingCard && !draggedCard.isEmpty())
-            graphics.renderItem(draggedCard, mouseX - 8, mouseY - 8);
+            graphics.item(draggedCard, mouseX - 8, mouseY - 8);
         if (draggingMark && !draggedMark.isEmpty()) {
-            graphics.pose().pushPose();
+            graphics.pose().pushMatrix();
             try {
-                graphics.pose().translate(0, 0, 300);
-                graphics.renderItem(draggedMark, mouseX - 8, mouseY - 8);
+
+                graphics.item(draggedMark, mouseX - 8, mouseY - 8);
             } finally {
-                graphics.pose().popPose();
+                graphics.pose().popMatrix();
             }
         }
     }
@@ -4457,10 +4458,11 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
         return tr("workspace.network_status", "Network · %s", friendly(network));
     }
 
-    @Override public boolean keyPressed(int key,int scanCode,int modifiers){
+    @Override public boolean keyPressed(KeyEvent input) {
+        int key = input.key();
         // Focused text fields consume inventory-letter input; ESC always retains vanilla close behavior.
-        if(key!=256&&getFocused() instanceof EditBox box){box.keyPressed(key,scanCode,modifiers);return true;}
-        return super.keyPressed(key,scanCode,modifiers);
+        if(key!=256&&getFocused() instanceof EditBox box){box.keyPressed(input);return true;}
+        return super.keyPressed(input);
     }
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
         double localX = fromScreen(x, width), localY = fromScreen(y, height);

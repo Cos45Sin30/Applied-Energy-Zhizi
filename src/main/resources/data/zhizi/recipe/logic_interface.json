@@ -6,21 +6,11 @@
     "CPC"
   ],
   "key": {
-    "F": {
-      "item": "ae2:formation_core"
-    },
-    "L": {
-      "item": "ae2:logic_processor"
-    },
-    "A": {
-      "item": "ae2:annihilation_core"
-    },
-    "C": {
-      "item": "ae2:fluix_glass_cable"
-    },
-    "P": {
-      "item": "ae2:semi_dark_monitor"
-    }
+    "F": "ae2:formation_core",
+    "L": "ae2:logic_processor",
+    "A": "ae2:annihilation_core",
+    "C": "ae2:fluix_glass_cable",
+    "P": "ae2:semi_dark_monitor"
   },
   "result": {
     "id": "zhizi:logic_interface",

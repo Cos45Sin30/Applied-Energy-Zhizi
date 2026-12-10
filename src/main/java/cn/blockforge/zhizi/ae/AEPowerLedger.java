@@ -18,7 +18,8 @@ import net.minecraft.world.level.saveddata.SavedData;
  */
 public final class AEPowerLedger extends SavedData {
     private static final String NAME="zhizi_ae_power";
-    private static final Factory<AEPowerLedger> FACTORY=new Factory<>(AEPowerLedger::new,AEPowerLedger::load,null);
+    private static final net.minecraft.world.level.saveddata.SavedDataType<AEPowerLedger> DATA_TYPE =
+        cn.blockforge.zhizi.persistence.SavedDataCodec.create("zhizi_ae_power", AEPowerLedger::new, AEPowerLedger::load, AEPowerLedger::save);
     private final Map<UUID,Entry> entries=new HashMap<>();
     private static final class Entry {
         UUID dispatcher,instance,owner,operation=UUID.randomUUID();
@@ -30,7 +31,7 @@ public final class AEPowerLedger extends SavedData {
     public record View(UUID ledgerId,UUID dispatcherId,UUID instanceId,UUID operationId,long sourcePrimaryEpoch,
         double extracted,double accepted,double refunded,double pending,boolean sealed,boolean fault) { }
     public static AEPowerLedger get(ServerLevel level) {
-        return level.getServer().overworld().getDataStorage().computeIfAbsent(FACTORY,NAME);
+        return level.getServer().overworld().getDataStorage().computeIfAbsent(DATA_TYPE);
     }
     public UUID create(DispatcherBlockEntity dispatcher) {
         UUID id=UUID.randomUUID(); var entry=new Entry();
@@ -107,24 +108,24 @@ public final class AEPowerLedger extends SavedData {
     }
     private static AEPowerLedger load(CompoundTag tag,HolderLookup.Provider registries) {
         var data=new AEPowerLedger();
-        ListTag rows=tag.getList("entries",Tag.TAG_COMPOUND);
+        ListTag rows=tag.getListOrEmpty("entries");
         for(int i=0;i<rows.size();i++) {
-            CompoundTag row=rows.getCompound(i);var e=new Entry();
-            UUID id=row.getUUID("id");e.dispatcher=row.getUUID("dispatcher");e.instance=row.getUUID("instance");
-            e.owner=row.hasUUID("owner")?row.getUUID("owner"):null;e.operation=row.getUUID("operation");
-            e.primaryEpoch=row.getLong("primaryEpoch");e.sealed=row.getBoolean("sealed");e.fault=row.getBoolean("fault");
-            e.balance.restore(row.getDouble("extracted"),row.getDouble("accepted"),row.getDouble("refunded"));
+            CompoundTag row=rows.getCompoundOrEmpty(i);var e=new Entry();
+            UUID id=row.read("id", net.minecraft.core.UUIDUtil.CODEC).orElseThrow();e.dispatcher=row.read("dispatcher", net.minecraft.core.UUIDUtil.CODEC).orElseThrow();e.instance=row.read("instance", net.minecraft.core.UUIDUtil.CODEC).orElseThrow();
+            e.owner=row.read("owner", net.minecraft.core.UUIDUtil.CODEC).isPresent()?row.read("owner", net.minecraft.core.UUIDUtil.CODEC).orElseThrow():null;e.operation=row.read("operation", net.minecraft.core.UUIDUtil.CODEC).orElseThrow();
+            e.primaryEpoch=row.getLongOr("primaryEpoch", 0L);e.sealed=row.getBooleanOr("sealed", false);e.fault=row.getBooleanOr("fault", false);
+            e.balance.restore(row.getDoubleOr("extracted", 0.0),row.getDoubleOr("accepted", 0.0),row.getDoubleOr("refunded", 0.0));
             // Persisted epochs alone cannot authenticate an old IGrid after reload. Never infer refund identity.
             e.refundTrusted=false;data.entries.put(id,e);
         }
         return data;
     }
-    @Override public CompoundTag save(CompoundTag tag,HolderLookup.Provider registries) {
+    public CompoundTag save(CompoundTag tag,HolderLookup.Provider registries) {
         var rows=new ListTag();
         entries.forEach((id,e)->{
-            var row=new CompoundTag();row.putUUID("id",id);row.putUUID("dispatcher",e.dispatcher);
-            row.putUUID("instance",e.instance);if(e.owner!=null)row.putUUID("owner",e.owner);
-            row.putUUID("operation",e.operation);row.putLong("primaryEpoch",e.primaryEpoch);
+            var row=new CompoundTag();row.store("id", net.minecraft.core.UUIDUtil.CODEC, id);row.store("dispatcher", net.minecraft.core.UUIDUtil.CODEC, e.dispatcher);
+            row.store("instance", net.minecraft.core.UUIDUtil.CODEC, e.instance);if(e.owner!=null)row.store("owner", net.minecraft.core.UUIDUtil.CODEC, e.owner);
+            row.store("operation", net.minecraft.core.UUIDUtil.CODEC, e.operation);row.putLong("primaryEpoch",e.primaryEpoch);
             row.putBoolean("sealed",e.sealed);row.putBoolean("fault",e.fault);
             row.putDouble("extracted",e.balance.extracted());row.putDouble("accepted",e.balance.accepted());
             row.putDouble("refunded",e.balance.refunded());rows.add(row);

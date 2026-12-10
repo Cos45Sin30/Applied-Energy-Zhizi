@@ -13,8 +13,8 @@ public record VolumeReference(VolumeId volumeId, ProfileId profileId, long gener
     }, value -> value.value().toString());
     public static final net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, VolumeReference> STREAM_CODEC =
             net.minecraft.network.codec.StreamCodec.of((buffer, ref) -> {
-                buffer.writeUUID(ref.volumeId().value()); buffer.writeResourceLocation(ref.profileId().value()); buffer.writeVarLong(ref.generation());
-            }, buffer -> new VolumeReference(new VolumeId(buffer.readUUID()), new ProfileId(buffer.readResourceLocation()), buffer.readVarLong()));
+                buffer.writeUUID(ref.volumeId().value()); buffer.writeIdentifier(ref.profileId().value()); buffer.writeVarLong(ref.generation());
+            }, buffer -> new VolumeReference(new VolumeId(buffer.readUUID()), new ProfileId(buffer.readIdentifier()), buffer.readVarLong()));
     public static final Codec<VolumeReference> CODEC = RecordCodecBuilder.create(instance -> instance.group(
         ID_CODEC.fieldOf("volumeId").forGetter(VolumeReference::volumeId),
         ProfileId.CODEC.fieldOf("profileId").forGetter(VolumeReference::profileId),

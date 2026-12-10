@@ -40,7 +40,7 @@ public final class DispatchCardItem extends Item {
             throw new IllegalArgumentException("CARD_TOO_LARGE");
         var tag = new CompoundTag();
         tag.putInt("version", 1);
-        tag.putUUID("id", content.id());
+        tag.store("id", net.minecraft.core.UUIDUtil.CODEC, content.id());
         tag.putString("name", content.name());
         tag.putBoolean("variable", content.variable() != null);
         tag.putString("program", payload);
@@ -51,46 +51,46 @@ public final class DispatchCardItem extends Item {
 
     public static UUID id(ItemStack stack) {
         var tag = data(stack);
-        return tag != null && tag.hasUUID("id") ? tag.getUUID("id") : null;
+        return tag != null && tag.read("id", net.minecraft.core.UUIDUtil.CODEC).isPresent() ? tag.read("id", net.minecraft.core.UUIDUtil.CODEC).orElseThrow() : null;
     }
 
     private static CompoundTag data(ItemStack stack) {
         if (!(stack.getItem() instanceof DispatchCardItem)) return null;
         var tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        return tag.getInt("version") == 1 ? tag : null;
+        return tag.getIntOr("version", 0) == 1 ? tag : null;
     }
 
     public static Content read(ItemStack stack, HolderLookup.Provider registries) {
         var tag = data(stack);
-        if (tag == null || !tag.hasUUID("id")) return null;
-        String payload = tag.getString("program");
+        if (tag == null || !tag.read("id", net.minecraft.core.UUIDUtil.CODEC).isPresent()) return null;
+        String payload = tag.getStringOr("program", "");
         if (payload.length() > MAX_LENGTH || payload.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > MAX_LENGTH) return null;
         try {
             var json = JsonParser.parseString(payload).getAsJsonObject();
             var codec = new ManagementCommandCodec(new JsonProgramCodec(new AeKeyJsonCodec(registries)));
-            return tag.getBoolean("variable")
-                ? new Content(tag.getUUID("id"), codec.variable(json), null)
-                : new Content(tag.getUUID("id"), null, codec.rule(json));
+            return tag.getBooleanOr("variable", false)
+                ? new Content(tag.read("id", net.minecraft.core.UUIDUtil.CODEC).orElseThrow(), codec.variable(json), null)
+                : new Content(tag.read("id", net.minecraft.core.UUIDUtil.CODEC).orElseThrow(), null, codec.rule(json));
         } catch (RuntimeException invalid) {
             return null;
         }
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, java.util.List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltip, TooltipFlag flag) {
         var tag = data(stack);
         if (tag == null) return;
-        tooltip.add(Component.literal(tag.getString("name")));
+        tooltip.accept(Component.literal(tag.getStringOr("name", "")));
         var content = read(stack, context.registries());
         if (content == null) return;
         if (content.variable() != null) {
             var variable = content.variable();
-            tooltip.add(Component.translatable("item.zhizi.dispatch_card.variable",
+            tooltip.accept(Component.translatable("item.zhizi.dispatch_card.variable",
                 Component.translatable("gui.zhizi.c7.type." + variable.type().name().toLowerCase(java.util.Locale.ROOT))));
-            tooltip.add(describe(variable.definition(), 0));
+            tooltip.accept(describe(variable.definition(), 0));
         } else {
-            tooltip.add(Component.translatable("item.zhizi.dispatch_card.rule"));
-            tooltip.add(describe(content.rule().condition(), 0));
+            tooltip.accept(Component.translatable("item.zhizi.dispatch_card.rule"));
+            tooltip.accept(describe(content.rule().condition(), 0));
         }
     }
 

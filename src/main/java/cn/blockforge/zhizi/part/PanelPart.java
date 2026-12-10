@@ -9,7 +9,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -188,29 +188,32 @@ public final class PanelPart implements IPart, cn.blockforge.zhizi.computer.runt
         generation++;
         // Managed nodes cannot be reused after destroy. Retain their persistent owner/network data.
         var saved = new CompoundTag();
-        managed.saveToNBT(saved);
+        cn.blockforge.zhizi.persistence.CompoundTags.saveNode(managed, saved);
         managed.destroy();
         managed = newNode();
-        managed.loadFromNBT(saved);
+        cn.blockforge.zhizi.persistence.CompoundTags.loadNode(managed, saved);
     }
-    @Override public void writeToNBT(CompoundTag data, HolderLookup.Provider registries) {
-        managed.saveToNBT(data);
-        data.putUUID("instance", instance);
-        if (owner != null) data.putUUID("owner", owner);
+    @Override public void writeToNBT(net.minecraft.world.level.storage.ValueOutput output) {
+        var data = new CompoundTag();
+        cn.blockforge.zhizi.persistence.CompoundTags.saveNode(managed, data);
+        data.store("instance", net.minecraft.core.UUIDUtil.CODEC, instance);
+        if (owner != null) data.store("owner", net.minecraft.core.UUIDUtil.CODEC, owner);
         if (kind() == Kind.DISPLAY) {
-            if (selectedComputer != null) data.putUUID("selectedComputer", selectedComputer);
-            if (selectedHost != null) data.putUUID("selectedHost", selectedHost);
+            if (selectedComputer != null) data.store("selectedComputer", net.minecraft.core.UUIDUtil.CODEC, selectedComputer);
+            if (selectedHost != null) data.store("selectedHost", net.minecraft.core.UUIDUtil.CODEC, selectedHost);
             data.putLong("selectionRevision", selectionRevision);
         }
+        cn.blockforge.zhizi.persistence.CompoundTags.writeFields(output, data);
     }
-    @Override public void readFromNBT(CompoundTag data, HolderLookup.Provider registries) {
-        managed.loadFromNBT(data);
-        if (data.hasUUID("instance")) instance = data.getUUID("instance");
-        owner = data.hasUUID("owner") ? data.getUUID("owner") : null;
+    @Override public void readFromNBT(net.minecraft.world.level.storage.ValueInput input) {
+        var data = cn.blockforge.zhizi.persistence.CompoundTags.readFields(input);
+        cn.blockforge.zhizi.persistence.CompoundTags.loadNode(managed, data);
+        if (data.read("instance", net.minecraft.core.UUIDUtil.CODEC).isPresent()) instance = data.read("instance", net.minecraft.core.UUIDUtil.CODEC).orElseThrow();
+        owner = data.read("owner", net.minecraft.core.UUIDUtil.CODEC).isPresent() ? data.read("owner", net.minecraft.core.UUIDUtil.CODEC).orElseThrow() : null;
         if (kind() == Kind.DISPLAY) {
-            selectedComputer = data.hasUUID("selectedComputer") ? data.getUUID("selectedComputer") : null;
-            selectedHost = data.hasUUID("selectedHost") ? data.getUUID("selectedHost") : null;
-            selectionRevision = Math.max(0, data.getLong("selectionRevision"));
+            selectedComputer = data.read("selectedComputer", net.minecraft.core.UUIDUtil.CODEC).isPresent() ? data.read("selectedComputer", net.minecraft.core.UUIDUtil.CODEC).orElseThrow() : null;
+            selectedHost = data.read("selectedHost", net.minecraft.core.UUIDUtil.CODEC).isPresent() ? data.read("selectedHost", net.minecraft.core.UUIDUtil.CODEC).orElseThrow() : null;
+            selectionRevision = Math.max(0, data.getLongOr("selectionRevision", 0L));
             invalidateComputer(true);
         }
     }
@@ -236,10 +239,11 @@ public final class PanelPart implements IPart, cn.blockforge.zhizi.computer.runt
         boxes.addBox(4, 4, 13, 12, 12, 14);
     }
     @Override public float getCableConnectionLength(AECableType cable) { return 3; }
-    @Override public IPartModel getStaticModels() {
-        return new IPartModel() {
-            @Override public List<ResourceLocation> getModels() { return List.of(PanelParts.model(kind(),kind() != Kind.DISPLAY ? displayState != 0 : networkStatus().equals("ONLINE"))); }
-        };
+    @Override public void collectModelData(net.neoforged.neoforge.model.data.ModelData.Builder builder) {
+        var state = kind() != Kind.DISPLAY ? displayState != 0 : networkStatus().equals("ONLINE");
+        builder.with(appeng.parts.automation.PartModelData.STATUS_INDICATOR,
+            state ? appeng.parts.automation.PartModelData.StatusIndicatorState.ACTIVE
+                : appeng.parts.automation.PartModelData.StatusIndicatorState.UNPOWERED);
     }
     @Override public boolean onUseWithoutItem(Player player, Vec3 pos) {
         if(player.getMainHandItem().getItem() instanceof cn.blockforge.zhizi.item.LogicWrenchItem)return false;

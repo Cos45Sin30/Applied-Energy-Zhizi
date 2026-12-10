@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.MultiLineEditBox;
@@ -16,7 +16,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -49,23 +49,24 @@ public final class MemoScreen extends Screen {
         this.entries = entries;
         this.data = data;
         if (view == MemoBook.View.BUBBLE && !entries.isEmpty()) selection = 0;
-        if (view == MemoBook.View.QUICK) icon = data.getString("suggestedIcon");
+        if (view == MemoBook.View.QUICK) icon = data.getStringOr("suggestedIcon", "");
     }
 
     public static void receive(CompoundTag state) {
-        var view = MemoBook.choice(MemoBook.View.class, state.getString("view"), MemoBook.View.HUD);
+        var view = MemoBook.choice(MemoBook.View.class, state.getStringOr("view", ""), MemoBook.View.HUD);
         var rows = new ArrayList<MemoBook.Entry>();
-        for (var row : state.getList("entries", Tag.TAG_COMPOUND)) rows.add(MemoBook.decode((CompoundTag) row));
-        appearance = MemoBook.appearance(state.getCompound("appearance"));
+        for (var row : state.getListOrEmpty("entries")) rows.add(MemoBook.decode((CompoundTag) row));
+        appearance = MemoBook.appearance(state.getCompoundOrEmpty("appearance"));
         if (view == MemoBook.View.HUD) hud = List.copyOf(rows);
-        else Minecraft.getInstance().setScreen(new MemoScreen(view, List.copyOf(rows), state));
+        else cn.blockforge.zhizi.client.ClientScreens.open(new MemoScreen(view, List.copyOf(rows), state));
     }
 
     public static void clearHud() { hud = List.of(); }
 
     public static void renderHud(RenderGuiEvent.Post event) {
         var mc = Minecraft.getInstance();
-        if (mc.player == null || mc.screen != null || mc.options.hideGui || hud.isEmpty()) return;
+        if (mc.player == null || cn.blockforge.zhizi.client.ClientScreens.current(mc) != null
+            || cn.blockforge.zhizi.client.ClientScreens.hudHidden(mc) || hud.isEmpty()) return;
         var graphics = event.getGuiGraphics();
         int limit = Math.min(hud.size(), Math.max(1, (graphics.guiHeight() - 100) / 23));
         int top = graphics.guiHeight() / 2 - limit * 11;
@@ -74,11 +75,11 @@ public final class MemoScreen extends Screen {
         for (int i = 0; i < limit; i++) {
             var note = hud.get(i);
             int row = top + i * 23;
-            graphics.renderItem(stack(note.icon()), 8, row + 2);
+            graphics.item(stack(note.icon()), 8, row + 2);
             int textColor = alpha << 24 | appearance.color();
-            graphics.drawString(mc.font, mc.font.plainSubstrByWidth(MemoBook.title(note).getString(), width - 24), 27, row + 2, textColor);
+            graphics.text(mc.font, mc.font.plainSubstrByWidth(MemoBook.title(note).getString(), width - 24), 27, row + 2, textColor);
             String preview = note.body().lines().findFirst().orElse("");
-            graphics.drawString(mc.font, mc.font.plainSubstrByWidth(preview, width - 24), 27, row + 12, textColor);
+            graphics.text(mc.font, mc.font.plainSubstrByWidth(preview, width - 24), 27, row + 12, textColor);
         }
     }
 
@@ -124,31 +125,17 @@ public final class MemoScreen extends Screen {
         heading = text("title", formX + 22, y + 25, formWidth - 22, 72, entry == null ? "" : entry.title());
         heading.setHint(MemoBook.title("", icon));
         heading.setTooltip(Tooltip.create(label("title")));
-        contents = new MultiLineEditBox(font, formX, y + 47, formWidth - 8, Math.max(12, panelHeight - 174),
-            label("body"), label("body")) {
-            @Override protected void renderBackground(GuiGraphics graphics) {
-                graphics.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), 0xFF29383D);
-                graphics.renderOutline(getX(), getY(), getWidth(), getHeight(), isFocused() ? 0xFF65B4A0 : ZhiziPanelTheme.GREEN);
-            }
-
-            @Override protected void renderDecorations(GuiGraphics graphics) {
-                if (!scrollbarVisible()) return;
-                int trackX = getX() + getWidth();
-                int thumb = Math.clamp(getHeight() * getHeight() / Math.max(1, getInnerHeight()), 8, getHeight());
-                int top = getY() + (int) (scrollAmount() * (getHeight() - thumb) / Math.max(1, getMaxScrollAmount()));
-                ZhiziPanelTheme.scrollbar(graphics, trackX, getY(), 8, getHeight());
-                graphics.fill(trackX + 1, top, trackX + 7, top + thumb, ZhiziPanelTheme.GREEN);
-                graphics.fill(trackX + 2, top + 1, trackX + 6, top + thumb - 1, 0xFFD9DCE6);
-            }
-        };
+        contents = MultiLineEditBox.builder().setX(formX).setY(y + 47).setPlaceholder(label("body"))
+            .setTextColor(0xFF263138).setTextShadow(false).setShowBackground(false)
+            .build(font, formWidth - 8, Math.max(12, panelHeight - 174), label("body"));
         contents.setCharacterLimit(BODY_LIMIT);
         contents.setValue(entry == null ? "" : entry.body());
         addRenderableWidget(contents);
-        int timers = contents.getY() + contents.getHeight() + 13;
+        int timers = contents.getY() + contents.getHeight() + 6 + font.lineHeight;
         timer = entry == null ? MemoBook.Timer.NONE : entry.timer();
         cycle("timer", MemoBook.Timer.values(), () -> timer, value -> timer = value, formX, timers, formWidth - 52);
         amount = text("amount", right - 48, timers, 48, 7, String.valueOf(entry == null ? 1 : entry.amount()));
-        amount.setFilter(value -> value.matches("[0-9]{0,7}"));
+        restrict(amount, value -> value.matches("[0-9]{0,7}"));
         amount.setTooltip(Tooltip.create(label("amount_help")));
         int half = (formWidth - 3) / 2;
         sound = entry == null ? MemoBook.Audience.OFF : entry.sound();
@@ -171,10 +158,10 @@ public final class MemoScreen extends Screen {
             if (entry != null && entry.anchor() == null)
                 action("delete", x + 46, footer, 36, () -> send(MemoBook.Action.DELETE));
             opacity = text("opacity", formX, footer, 28, 3, Integer.toString(appearance.opacity()));
-            opacity.setFilter(value -> value.matches("[0-9]{0,3}"));
+            restrict(opacity, value -> value.matches("[0-9]{0,3}"));
             opacity.setTooltip(Tooltip.create(label("opacity")));
             color = text("color", formX + 31, footer, 45, 6, String.format("%06X", appearance.color()));
-            color.setFilter(value -> value.matches("[0-9A-Fa-f]{0,6}"));
+            restrict(color, value -> value.matches("[0-9A-Fa-f]{0,6}"));
             color.setTooltip(Tooltip.create(label("color")));
             action("hud", formX + 79, footer, formWidth - 130, () -> send(MemoBook.Action.APPEARANCE));
         }
@@ -193,11 +180,26 @@ public final class MemoScreen extends Screen {
     private EditBox text(String key, int left, int top, int size, int limit, String value) {
         var field = new EditBox(font, left + 4, top + 5, Math.max(1, size - 8), 10, label(key));
         field.setBordered(false);
-        field.setTextColor(0x263138);
-        field.setTextColorUneditable(0x5A646D);
+        field.setTextColor(0xFF263138);
+        field.setTextColorUneditable(0xFF5A646D);
         field.setMaxLength(limit);
         field.setValue(value);
         return addRenderableWidget(field);
+    }
+
+    private void restrict(EditBox field, java.util.function.Predicate<String> allowed) {
+        var previous = new String[] {field.getValue()};
+        var restoring = new boolean[1];
+        field.setResponder(value -> {
+            if (restoring[0]) return;
+            if (allowed.test(value)) {
+                previous[0] = value;
+                return;
+            }
+            restoring[0] = true;
+            field.setValue(previous[0]);
+            restoring[0] = false;
+        });
     }
 
     private Button action(String key, int left, int top, int width, Runnable run) {
@@ -210,14 +212,14 @@ public final class MemoScreen extends Screen {
 
     private Button panelButton(Component text, Button.OnPress press, int left, int top, int width) {
         return new Button(left, top, Math.max(1, width), 18, text, press, narration -> narration.get()) {
-            @Override protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float tick) {
+            @Override protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tick) {
                 var x = getX();
                 var y = getY();
                 graphics.fill(x, y, x + getWidth(), y + getHeight(), ZhiziPanelTheme.GREEN);
                 graphics.fill(x + 1, y + 1, x + getWidth() - 1, y + getHeight() - 1,
                     !active ? 0xFFA5ABB6 : isHoveredOrFocused() ? 0xFFE0F5EE : 0xFFD7DBE4);
                 var caption = font.plainSubstrByWidth(getMessage().getString(), Math.max(1, getWidth() - 6));
-                graphics.drawString(font, caption, x + (getWidth() - font.width(caption)) / 2, y + 5, 0xFF30343C, false);
+                graphics.text(font, caption, x + (getWidth() - font.width(caption)) / 2, y + 5, 0xFF30343C, false);
             }
         };
     }
@@ -225,7 +227,7 @@ public final class MemoScreen extends Screen {
     private <E extends Enum<E>> void cycle(String key, E[] values, java.util.function.Supplier<E> current,
             java.util.function.Consumer<E> update, int left, int top, int width) {
         var button = panelButton(cycleLabel(key, current.get()), pressed -> {
-            int step = hasShiftDown() ? -1 : 1;
+            int step = minecraft != null && minecraft.hasShiftDown() ? -1 : 1;
             var next = values[Math.floorMod(current.get().ordinal() + step, values.length)];
             update.accept(next);
             pressed.setMessage(cycleLabel(key, next));
@@ -242,7 +244,7 @@ public final class MemoScreen extends Screen {
         if (row != null && row.anchor() != null && view != MemoBook.View.BUBBLE && action != MemoBook.Action.APPEARANCE) return;
         var tag = new CompoundTag();
         tag.putString("action", action.name());
-        if (row != null) tag.putUUID("id", row.id());
+        if (row != null) tag.store("id", net.minecraft.core.UUIDUtil.CODEC, row.id());
         if (action == MemoBook.Action.SAVE) {
             tag.putString("icon", icon);
             tag.putString("title", heading.getValue());
@@ -258,7 +260,7 @@ public final class MemoScreen extends Screen {
             tag.putInt("opacity", number(opacity.getValue(), 10, 85));
             tag.putInt("color", number(color.getValue(), 16, 0xffffff));
         }
-        PacketDistributor.sendToServer(new MemoPackets.Edit(tag));
+        net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new MemoPackets.Edit(tag));
         onClose();
     }
 
@@ -281,8 +283,8 @@ public final class MemoScreen extends Screen {
     }
 
     private static ItemStack stack(String id) {
-        var key = ResourceLocation.tryParse(id);
-        return key == null ? ItemStack.EMPTY : new ItemStack(BuiltInRegistries.ITEM.get(key));
+        var key = Identifier.tryParse(id);
+        return key == null ? ItemStack.EMPTY : new ItemStack(BuiltInRegistries.ITEM.getValue(key));
     }
 
     @Override public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
@@ -302,66 +304,67 @@ public final class MemoScreen extends Screen {
     private int hotbarY() { return y + panelHeight - 45; }
     private int inventoryColumns() { return Math.min(9, (x + panelWidth - 8 - formX) / 18); }
 
-    @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x(), mouseY = event.y();
+        int button = event.button();
         int slot = (int) (mouseX - formX) / 18;
         if (button == 0 && canSetIcon() && mouseY >= hotbarY() && mouseY < hotbarY() + 18
             && mouseX >= formX && mouseX < formX + inventoryColumns() * 18 && slot >= 0 && slot < inventoryColumns()) {
             dragging = inventoryRow * 9 + slot;
             return true;
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
-    @Override public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
+        double mouseX = event.x(), mouseY = event.y();
+        int button = event.button();
         if (dragging >= 0 && button == 0) {
             var area = iconArea();
             if (area.contains((int) mouseX, (int) mouseY)) setIcon(minecraft.player.getInventory().getItem(dragging));
             dragging = -1;
             return true;
         }
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 
-    @Override public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    @Override public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         ZhiziPanelTheme.frame(graphics, x, y, panelWidth, panelHeight);
         graphics.fill(x + 3, y + 3, x + panelWidth - 3, y + 20, 0xff283634);
-        graphics.drawString(font, title, x + 8, y + 7, 0xffdcfff0, false);
+        graphics.text(font, title, x + 8, y + 7, 0xffdcfff0, false);
         ZhiziPanelTheme.underline(graphics, x + 8, y + 17, font.width(title));
         graphics.fill(formX - 3, y + 22, x + panelWidth - 4, y + panelHeight - 4, ZhiziPanelTheme.REGION);
         if (listView) {
             graphics.fill(x + 4, y + 22, formX - 7, y + panelHeight - 4, ZhiziPanelTheme.REGION);
             for (int i = scroll; i < Math.min(entries.size(), scroll + visibleRows()); i++)
-                graphics.renderItem(stack(entries.get(i).icon()), x + 8, y + 26 + (i - scroll) * 19);
+                graphics.item(stack(entries.get(i).icon()), x + 8, y + 26 + (i - scroll) * 19);
         }
         if (view == MemoBook.View.ATTACH) {
-            graphics.drawString(font, label("choose"), formX, y + 29, 0xff293735, false);
+            graphics.text(font, label("choose"), formX, y + 29, 0xff293735, false);
         } else {
             for (var field : new EditBox[]{heading, amount, opacity, color}) {
                 if (field == null) continue;
                 graphics.fill(field.getX() - 4, field.getY() - 5, field.getX() + field.getWidth() + 4, field.getY() + 13, 0xFFE3E6EE);
-                graphics.renderOutline(field.getX() - 4, field.getY() - 5, field.getWidth() + 8, 18, ZhiziPanelTheme.GREEN);
+                graphics.outline(field.getX() - 4, field.getY() - 5, field.getWidth() + 8, 18, ZhiziPanelTheme.GREEN);
             }
             graphics.fill(formX, y + 25, formX + 18, y + 43, 0xFF53615F);
-            graphics.renderOutline(formX, y + 25, 18, 18, 0xFFA7FFE0);
-            graphics.renderOutline(formX + 1, y + 26, 16, 16, ZhiziPanelTheme.GREEN);
-            graphics.renderItem(stack(icon), formX + 1, y + 26);
-            String count = contents.getValue().length() + "/" + BODY_LIMIT;
-            graphics.drawString(font, count, x + panelWidth - 8 - font.width(count),
-                contents.getY() + contents.getHeight() + 2, 0xFF40515D, false);
+            graphics.outline(formX, y + 25, 18, 18, 0xFFA7FFE0);
+            graphics.outline(formX + 1, y + 26, 16, 16, ZhiziPanelTheme.GREEN);
+            graphics.item(stack(icon), formX + 1, y + 26);
             if (canSetIcon()) {
                 for (int i = 0; i < inventoryColumns(); i++) {
                     int sx = formX + i * 18;
                     graphics.fill(sx, hotbarY(), sx + 17, hotbarY() + 17, 0xff89928e);
-                    graphics.renderItem(minecraft.player.getInventory().getItem(inventoryRow * 9 + i), sx, hotbarY());
+                    graphics.item(minecraft.player.getInventory().getItem(inventoryRow * 9 + i), sx, hotbarY());
                 }
             }
         }
     }
 
-    @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
-        if (dragging >= 0) graphics.renderItem(minecraft.player.getInventory().getItem(dragging), mouseX - 8, mouseY - 8);
-        if (canSetIcon() && iconArea().contains(mouseX, mouseY)) graphics.renderTooltip(font, label("icon_slot"), mouseX, mouseY);
+    @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        if (dragging >= 0) graphics.item(minecraft.player.getInventory().getItem(dragging), mouseX - 8, mouseY - 8);
+        if (canSetIcon() && iconArea().contains(mouseX, mouseY)) graphics.setTooltipForNextFrame(font, label("icon_slot"), mouseX, mouseY);
     }
 
     @Override public boolean isPauseScreen() { return false; }

@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -108,7 +109,7 @@ public abstract class ZhiziDeviceBlockEntity extends BlockEntity implements cn.b
         if (requiresChannel(role)) result.setFlags(GridFlags.REQUIRE_CHANNEL); else result.setFlags();
         if (ownerId!=null && level instanceof ServerLevel server)
             result.setOwningPlayerId(IPlayerRegistry.getMapping(server).getPlayerId(ownerId));
-        result.loadFromNBT(nodeData);
+        cn.blockforge.zhizi.persistence.CompoundTags.loadNode(result, nodeData);
         return result;
     }
     protected final void invalidate(NodeRole role,boolean topology) {
@@ -128,11 +129,11 @@ public abstract class ZhiziDeviceBlockEntity extends BlockEntity implements cn.b
     @Override public void onLoad() { super.onLoad();registerStateService();scheduleCreate(); }
     @Override public void clearRemoved() { super.clearRemoved();registerStateService();scheduleCreate(); }
     @Override public final void scheduleCreate() {
-        if (scheduled || level==null || level.isClientSide || isRemoved()) return;
+        if (scheduled || level==null || level.isClientSide() || isRemoved()) return;
         scheduled=true;
         int token=generation;
         GridHelper.onFirstTick(this, be -> {
-            if (token!=generation || be.isRemoved() || be.level==null || be.level.isClientSide) return;
+            if (token!=generation || be.isRemoved() || be.level==null || be.level.isClientSide()) return;
             scheduled=false;
             for (NodeRole role:roles()) {
                 if (!nodes.containsKey(role)) {
@@ -147,7 +148,7 @@ public abstract class ZhiziDeviceBlockEntity extends BlockEntity implements cn.b
     protected final void rebuildNode(NodeRole role) {
         invalidate(role,true);
         var old=nodes.remove(role);
-        if (old!=null) { old.saveToNBT(nodeData); old.destroy(); }
+        if (old!=null) { cn.blockforge.zhizi.persistence.CompoundTags.saveNode(old, nodeData); old.destroy(); }
         scheduleCreate(); setChanged();
     }
     protected final void withdrawPort(NodeRole role) {
@@ -160,7 +161,7 @@ public abstract class ZhiziDeviceBlockEntity extends BlockEntity implements cn.b
         for (NodeRole role:roles()) {
             invalidate(role,true);
             var old=nodes.remove(role);
-            if (old!=null) { old.saveToNBT(nodeData); old.destroy(); }
+            if (old!=null) { cn.blockforge.zhizi.persistence.CompoundTags.saveNode(old, nodeData); old.destroy(); }
         }
     }
     @Override public void setRemoved() {
@@ -203,19 +204,42 @@ public abstract class ZhiziDeviceBlockEntity extends BlockEntity implements cn.b
     }
     protected void tickDevice() { }
     protected void onServiceBudgetExceeded() { }
-    @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider registries) {
-        super.saveAdditional(tag,registries);
-        tag.putUUID("instanceId",instanceId);
-        if(ownerId!=null)tag.putUUID("ownerId",ownerId);
-        for(var managed:nodes.values()) managed.saveToNBT(nodeData);
+    @Override protected void saveAdditional(net.minecraft.world.level.storage.ValueOutput output) {
+        super.saveAdditional(output);
+        var tag = new CompoundTag();
+        saveFields(tag, level.registryAccess());
+        cn.blockforge.zhizi.persistence.CompoundTags.writeFields(output, tag);
+    }
+
+    protected void saveFields(CompoundTag tag, HolderLookup.Provider registries) {
+        tag.store("instanceId", net.minecraft.core.UUIDUtil.CODEC, instanceId);
+        if(ownerId!=null)tag.store("ownerId", net.minecraft.core.UUIDUtil.CODEC, ownerId);
+        for(var managed:nodes.values()) cn.blockforge.zhizi.persistence.CompoundTags.saveNode(managed, nodeData);
         tag.put("aeNodes",nodeData.copy());
     }
-    @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider registries) {
-        super.loadAdditional(tag,registries);
+    @Override protected void loadAdditional(net.minecraft.world.level.storage.ValueInput input) {
+        super.loadAdditional(input);
+        loadFields(cn.blockforge.zhizi.persistence.CompoundTags.readFields(input), input.lookup());
+    }
+
+    protected void loadFields(CompoundTag tag, HolderLookup.Provider registries) {
         if(!nodes.isEmpty()) destroy();
-        if(tag.hasUUID("instanceId"))instanceId=tag.getUUID("instanceId");
-        ownerId=tag.hasUUID("ownerId")?tag.getUUID("ownerId"):null;
-        nodeData=tag.getCompound("aeNodes").copy();
+        if(tag.read("instanceId", net.minecraft.core.UUIDUtil.CODEC).isPresent())instanceId=tag.read("instanceId", net.minecraft.core.UUIDUtil.CODEC).orElseThrow();
+        ownerId=tag.read("ownerId", net.minecraft.core.UUIDUtil.CODEC).isPresent()?tag.read("ownerId", net.minecraft.core.UUIDUtil.CODEC).orElseThrow():null;
+        nodeData=tag.getCompoundOrEmpty("aeNodes").copy();
         lastServiceTick=Long.MIN_VALUE;
+    }
+    @Override public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (level instanceof ServerLevel server) {
+            if (this instanceof DispatcherBlockEntity dispatcher) {
+                var token = dispatcher.prepareRecoveryDrop();
+                if (!token.isEmpty()) Block.popResource(server, pos, token);
+                dispatcher.sealPowerLedger();
+                net.minecraft.world.Containers.dropContents(server, pos, dispatcher.dispatchCards());
+                net.minecraft.world.Containers.dropContents(server, pos, dispatcher.breakUpgradeInventory());
+            }
+            cn.blockforge.zhizi.membership.MembershipRuntime.removed(this);
+        }
+        super.preRemoveSideEffects(pos, state);
     }
 }

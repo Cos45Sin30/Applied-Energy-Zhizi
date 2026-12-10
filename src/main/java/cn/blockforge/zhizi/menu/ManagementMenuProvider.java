@@ -26,7 +26,7 @@ public final class ManagementMenuProvider implements MenuProvider {
     private boolean canOpen(){return part!=null?WorldManagementService.canOpen(player,part):WorldManagementService.canOpen(player,legacy);}
     private static boolean open(ManagementMenuProvider provider){
         if(!provider.canOpen()){
-            provider.player.displayClientMessage(Component.literal("Management unavailable"),true);return false;
+            cn.blockforge.zhizi.persistence.CompoundTags.playerMessage(provider.player, Component.literal("Management unavailable"),true);return false;
         }
         var opened=provider.player.openMenu(provider,buffer->{
             if(provider.created==null)throw new IllegalStateException("MENU_NOT_CREATED");provider.created.openData().write(buffer);

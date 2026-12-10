@@ -1,6 +1,7 @@
 package cn.blockforge.zhizi.client.compat.jei;
 
 import cn.blockforge.zhizi.client.PinyinItemSearch;
+import cn.blockforge.zhizi.client.screen.DispatcherManagementScreen;
 import cn.blockforge.zhizi.memo.MemoScreen;
 import mezz.jei.api.gui.handlers.IGhostIngredientHandler;
 import mezz.jei.api.gui.handlers.IGuiProperties;
@@ -19,9 +20,9 @@ import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.*;
 import net.minecraft.core.registries.BuiltInRegistries;
 
@@ -45,7 +46,7 @@ public final class ZhiziComputerJeiPlugin implements IModPlugin {
     public long definitionEpoch(){return epoch;}
     public List<InferencePage> recipes(){return List.copyOf(pages);}
     public List<KnowledgeRef> ingredients(){return List.copyOf(ingredients);}
-    public ResourceLocation getPluginUid(){return ResourceLocation.parse("zhizi:computer_jei");}
+    public Identifier getPluginUid(){return Identifier.parse("zhizi:computer_jei");}
     @Override public void registerIngredientAliases(IIngredientAliasRegistration registration) {
         for (var item : BuiltInRegistries.ITEM) {
             if (!BuiltInRegistries.ITEM.getKey(item).getNamespace().equals("zhizi")) continue;
@@ -55,7 +56,17 @@ public final class ZhiziComputerJeiPlugin implements IModPlugin {
     }
     private Component title(KnowledgeRef ref){var t=types.get(ref.id());return t==null?Component.literal(ref.id()):Component.translatableWithFallback(t.get("name").getAsString(),t.has("fallback")?t.get("fallback").getAsString():t.get("name").getAsString());}
     @Override public void registerGuiHandlers(IGuiHandlerRegistration registration) {
-        registration.addGhostIngredientHandler(cn.blockforge.zhizi.client.screen.DispatcherManagementScreen.class, new DispatcherGhostHandler());
+        registration.addGhostIngredientHandler(DispatcherManagementScreen.class, new DispatcherGhostHandler());
+        registration.addGuiScreenHandler(DispatcherManagementScreen.class, screen -> new IGuiProperties() {
+            private final net.minecraft.client.renderer.Rect2i area = screen.panelArea();
+            @Override public Class<DispatcherManagementScreen> screenClass() { return DispatcherManagementScreen.class; }
+            @Override public int guiLeft() { return area.getX(); }
+            @Override public int guiTop() { return area.getY(); }
+            @Override public int guiXSize() { return area.getWidth(); }
+            @Override public int guiYSize() { return area.getHeight(); }
+            @Override public int screenWidth() { return screen.width; }
+            @Override public int screenHeight() { return screen.height; }
+        });
         registration.addGuiScreenHandler(MemoScreen.class, screen -> new IGuiProperties() {
             private final net.minecraft.client.renderer.Rect2i area = screen.panelArea();
             @Override public Class<MemoScreen> screenClass() { return MemoScreen.class; }
@@ -83,8 +94,8 @@ public final class ZhiziComputerJeiPlugin implements IModPlugin {
             });
     }
     @Override public void registerIngredients(IModIngredientRegistration registration){registration.register(KNOWLEDGE,List.of(),new Helper(),new Renderer(),PublicKnowledgeIdCodec.CODEC.xmap(KnowledgeRef::new,KnowledgeRef::id));}
-    @Override public void registerCategories(IRecipeCategoryRegistration registration){var gui=registration.getJeiHelpers().getGuiHelper();registration.addRecipeCategories(new Category(gui.createDrawableItemStack(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("zhizi:overclock_inference"))))));}
-    @Override public void registerRecipeCatalysts(IRecipeCatalystRegistration registration){registration.addRecipeCatalysts(INFERENCE,BuiltInRegistries.ITEM.get(ResourceLocation.parse("zhizi:overclock_inference")));}
+    @Override public void registerCategories(IRecipeCategoryRegistration registration){var gui=registration.getJeiHelpers().getGuiHelper();registration.addRecipeCategories(new Category(gui.createDrawableItemStack(new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse("zhizi:overclock_inference"))))));}
+    @Override public void registerRecipeCatalysts(IRecipeCatalystRegistration registration){registration.addRecipeCatalysts(INFERENCE,BuiltInRegistries.ITEM.getValue(Identifier.parse("zhizi:overclock_inference")));}
     @Override public void onRuntimeAvailable(IJeiRuntime r){runtime=r;active=this;epoch=-1;lastRequest=0;types.clear();pages=List.of();ingredients=List.of();icons.clear();assembler.clear();PublicComputerDefinitionsPayloads.receiveWith(this::receive);PublicDefinitionClientEvents.updateWith(this::poll);poll();}
     @Override public void onRuntimeUnavailable(){PublicDefinitionClientEvents.updateWith(()->{});PublicComputerDefinitionsPayloads.receiveWith(p->{});assembler.clear();icons.clear();types.clear();pages=List.of();ingredients=List.of();runtime=null;if(active==this)active=null;}
     private void poll(){var client=Minecraft.getInstance();if(runtime==null||client.level==null||client.getConnection()==null)return;long now=System.nanoTime();if(lastRequest==0||now-lastRequest>=5_000_000_000L){lastRequest=now;PublicComputerDefinitionsPayloads.request(epoch);}}
@@ -103,8 +114,8 @@ public final class ZhiziComputerJeiPlugin implements IModPlugin {
         if(icons.containsKey(ref.id()))return icons.get(ref.id());var row=types.get(ref.id());if(row==null||!row.has("model"))return Optional.empty();
         try{
             var crop=new BookCatalogParser.Crop(row.get("x").getAsInt(),row.get("y").getAsInt(),row.get("w").getAsInt(),row.get("h").getAsInt());
-            var view=ModelCoverMotifResolver.resolveModel(row.get("model").getAsString(),row.get("field").getAsString(),crop,row.get("size").getAsInt(),key->{try{var resource=Minecraft.getInstance().getResourceManager().getResource(ResourceLocation.parse(key));if(resource.isEmpty())return Optional.empty();try(var in=resource.get().open()){byte[] bytes=in.readNBytes(65537);return bytes.length>65536?Optional.empty():Optional.of(bytes);}}catch(java.io.IOException bad){return Optional.empty();}});
-            var texture=ResourceLocation.parse(view.texture());var actual=ResourceLocation.fromNamespaceAndPath(texture.getNamespace(),"textures/"+texture.getPath()+".png");
+            var view=ModelCoverMotifResolver.resolveModel(row.get("model").getAsString(),row.get("field").getAsString(),crop,row.get("size").getAsInt(),key->{try{var resource=Minecraft.getInstance().getResourceManager().getResource(Identifier.parse(key));if(resource.isEmpty())return Optional.empty();try(var in=resource.get().open()){byte[] bytes=in.readNBytes(65537);return bytes.length>65536?Optional.empty():Optional.of(bytes);}}catch(java.io.IOException bad){return Optional.empty();}});
+            var texture=Identifier.parse(view.texture());var actual=Identifier.fromNamespaceAndPath(texture.getNamespace(),"textures/"+texture.getPath()+".png");
             if(Minecraft.getInstance().getResourceManager().getResource(actual).isEmpty())throw new IllegalArgumentException("missing texture");
             var result=Optional.of(new cn.blockforge.zhizi.computer.books.BookContracts.IconDescriptor(actual,new cn.blockforge.zhizi.computer.books.BookContracts.Crop(crop.x(),crop.y(),crop.width(),crop.height()),Optional.empty(),epoch,view.size(),view.size()));icons.put(ref.id(),result);return result;
         }catch(RuntimeException bad){icons.put(ref.id(),Optional.empty());return Optional.empty();}
@@ -112,14 +123,14 @@ public final class ZhiziComputerJeiPlugin implements IModPlugin {
     private final class Helper implements IIngredientHelper<KnowledgeRef>{
         public IIngredientType<KnowledgeRef> getIngredientType(){return KNOWLEDGE;}
         public String getDisplayName(KnowledgeRef value){return title(value).getString();}
-        public String getUniqueId(KnowledgeRef value,UidContext context){return value.id();}
-        public ResourceLocation getResourceLocation(KnowledgeRef value){return ResourceLocation.parse(value.id());}
+        public String getUid(KnowledgeRef value,UidContext context){return value.id();}
+        public Identifier getIdentifier(KnowledgeRef value){return Identifier.parse(value.id());}
         public KnowledgeRef copyIngredient(KnowledgeRef value){return value;}
         public ItemStack getCheatItemStack(KnowledgeRef value){return ItemStack.EMPTY;}
         public String getErrorInfo(KnowledgeRef value){return "KnowledgeDefinition["+value.id()+"]";}
     }
     private final class Renderer implements IIngredientRenderer<KnowledgeRef>{
-        public void render(GuiGraphics graphics,KnowledgeRef value){var icon=icon(value);if(icon.isPresent()){var v=icon.get();var c=v.motifCrop();graphics.blit(v.texture(),0,0,16,16,(float)c.x(),(float)c.y(),c.width(),c.height(),v.textureWidth(),v.textureHeight());}else{graphics.fill(1,1,15,15,0xff8353ac);graphics.drawString(Minecraft.getInstance().font,"D",4,3,0xffffffff,false);}}
+        public void render(GuiGraphicsExtractor graphics,KnowledgeRef value){var icon=icon(value);if(icon.isPresent()){var v=icon.get();var c=v.motifCrop();graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, v.texture(),0,0,(float)c.x(),(float)c.y(),16,16,c.width(),c.height(),v.textureWidth(),v.textureHeight());}else{graphics.fill(1,1,15,15,0xff8353ac);graphics.text(Minecraft.getInstance().font,"D",4,3,0xffffffff,false);}}
         public List<Component> getTooltip(KnowledgeRef value,TooltipFlag flags){return List.of(title(value),Component.translatableWithFallback("jei.zhizi.definition","Knowledge definition; does not indicate ownership"),Component.literal(value.id()));}
     }
     private final class Category implements IRecipeCategory<InferencePage>{
@@ -128,9 +139,9 @@ public final class ZhiziComputerJeiPlugin implements IModPlugin {
         public Component getTitle(){return Component.translatableWithFallback("jei.zhizi.inference","Knowledge Inference");}
         public IDrawable getIcon(){return icon;}
         public int getWidth(){return 170;}public int getHeight(){return 110;}
-        public ResourceLocation getRegistryName(InferencePage r){return ResourceLocation.parse(r.id());}
-        public List<ResourceLocation> getSourceRecipeIds(InferencePage r){return List.of();}
+        public Identifier getRegistryName(InferencePage r){return Identifier.parse(r.id());}
+        public List<Identifier> getSourceRecipeIds(InferencePage r){return List.of();}
         public void setRecipe(IRecipeLayoutBuilder builder,InferencePage r,IFocusGroup focuses){for(var in:r.inputs())builder.addInputSlot(6+in.position()%3*18,5+in.position()/3*18).setStandardSlotBackground().addIngredient(KNOWLEDGE,new KnowledgeRef(in.type()));builder.addOutputSlot(125,23).setStandardSlotBackground().addIngredient(KNOWLEDGE,new KnowledgeRef(r.result()));}
-        public void draw(InferencePage r,IRecipeSlotsView slots,GuiGraphics g,double mx,double my){var f=Minecraft.getInstance().font;g.drawString(f,"→",84,28,0xff434052,false);g.drawString(f,"CPU ≥ "+r.compute(),6,65,0xff434052,false);g.drawString(f,"RU "+r.ru()+" · "+r.ticks()+" ticks",6,80,0xff434052,false);g.drawString(f,Component.translatableWithFallback("jei.zhizi.infinite","Data references are not consumed"),6,96,0xff434052,false);}
+        public void draw(InferencePage r,IRecipeSlotsView slots,GuiGraphicsExtractor g,double mx,double my){var f=Minecraft.getInstance().font;g.text(f,"→",84,28,0xff434052,false);g.text(f,"CPU ≥ "+r.compute(),6,65,0xff434052,false);g.text(f,"RU "+r.ru()+" · "+r.ticks()+" ticks",6,80,0xff434052,false);g.text(f,Component.translatableWithFallback("jei.zhizi.infinite","Data references are not consumed"),6,96,0xff434052,false);}
     }
 }

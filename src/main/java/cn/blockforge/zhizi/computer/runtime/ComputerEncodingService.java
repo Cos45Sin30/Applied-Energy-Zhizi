@@ -8,7 +8,7 @@ import cn.blockforge.zhizi.computer.menu.ComputerJson;
 import cn.blockforge.zhizi.computer.network.NetworkProof;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** Player documents belong to a domain, never to the global definition snapshot. */
 public final class ComputerEncodingService implements EncodingService {
@@ -28,7 +28,7 @@ public final class ComputerEncodingService implements EncodingService {
         try{TypedDocumentCodec.validate(draft);}catch(RuntimeException bad){return new Result<>(ResultCode.INVALID_COMMAND,Optional.empty(),bad.getMessage()==null?"DOCUMENT":bad.getMessage());}
         for(var r:draft.refs())if(a.catalogEntry(p,r.typeId()).filter(e->e.revision().equals(r.revision())).isEmpty())return Result.refused(ResultCode.STALE_REVISION);
         var hardware=a.hardwareSnapshot(p);
-        if(draft instanceof ScoreDraft s&&(s.events().size()>hardware.scoreLimit()||!hardware.features().contains(ResourceLocation.parse("zhizi:score"))))return Result.refused(ResultCode.INVALID_PROFILE);
+        if(draft instanceof ScoreDraft s&&(s.events().size()>hardware.scoreLimit()||!hardware.features().contains(Identifier.parse("zhizi:score"))))return Result.refused(ResultCode.INVALID_PROFILE);
         if(draft instanceof SoftwareDraft s&&!hardware.features().containsAll(s.requiredFeatures()))return Result.refused(ResultCode.INVALID_PROFILE);
         return new Result<>(ResultCode.OK,Optional.of(draft),"");
     }
@@ -57,7 +57,7 @@ public final class ComputerEncodingService implements EncodingService {
         if(replay.isPresent()){
             var entry=replay.get().entry();
             if(!replay.get().type().equals(d.typeId().value().toString())||!entry.hash().equals(hash))return Result.refused(ResultCode.INVALID_COMMAND);
-            return new Result<>(ResultCode.ALREADY_OWNED,Optional.of(new DataEntry(d.typeId(),DataCategory.valueOf(entry.category()),entry.name(),ResourceLocation.parse(entry.icon()),new Revision(entry.revision()),ResourceLocation.parse(entry.source()),entry.hash(),ResourceLocation.parse(entry.payload()),entry.owner())),"operation replay");
+            return new Result<>(ResultCode.ALREADY_OWNED,Optional.of(new DataEntry(d.typeId(),DataCategory.valueOf(entry.category()),entry.name(),Identifier.parse(entry.icon()),new Revision(entry.revision()),Identifier.parse(entry.source()),entry.hash(),Identifier.parse(entry.payload()),entry.owner())),"operation replay");
         }
         if(TypedDocumentUse.busy(a.store().tasks(),p.computerId().value(),d.typeId().value().toString()))
             return new Result<>(ResultCode.VOLUME_BUSY,Optional.empty(),"ACTIVE_DOCUMENT_TASK");
@@ -66,8 +66,8 @@ public final class ComputerEncodingService implements EncodingService {
         if(old.map(e->e.revision().value()).orElse(0L)!=expected.value())return Result.refused(ResultCode.STALE_REVISION);
         if(!a.documents().room(p.computerId().value(),d.typeId().value().toString(),body))return Result.refused(ResultCode.CAPACITY_FULL);
         var reservation=a.reserve(p,d.typeId(),op);if(reservation.value().isEmpty())return Result.refused(reservation.code());
-        var icon=ResourceLocation.parse("zhizi:textures/item/computer/"+(mode==EncodingMode.SCORE?"sound_card_np":mode==EncodingMode.LOGIC?"cpu_np":"ram_np")+".png");
-        var value=new DataEntry(d.typeId(),DataCategory.valueOf(mode.name()),d.name(),icon,expected,ResourceLocation.parse("zhizi:typed/"+mode.name().toLowerCase(Locale.ROOT)),hash,d.typeId().value(),p.owner());
+        var icon=Identifier.parse("zhizi:textures/item/computer/"+(mode==EncodingMode.SCORE?"sound_card_np":mode==EncodingMode.LOGIC?"cpu_np":"ram_np")+".png");
+        var value=new DataEntry(d.typeId(),DataCategory.valueOf(mode.name()),d.name(),icon,expected,Identifier.parse("zhizi:typed/"+mode.name().toLowerCase(Locale.ROOT)),hash,d.typeId().value(),p.owner());
         var committed=a.commit(p,reservation.value().get(),value,expected);
         if(committed.code()==ResultCode.OK){var e=committed.value().orElseThrow();a.documents().put(new StoredTypedDocuments.Document(p.computerId().value(),p.owner(),d.typeId().value().toString(),e.revision().value(),hash,body));}
         else a.releaseReservation(reservation.value().get());return committed;
@@ -75,11 +75,11 @@ public final class ComputerEncodingService implements EncodingService {
     public boolean beforeAdvance(ComputerStore.Task task,NetworkProof p){
         if(a.jobs().get(task.id()).isPresent())return true;
         if(a.check(p)!=ResultCode.OK)return false;
-        var type=new DataTypeId(ResourceLocation.parse(task.type()));var d=document(p,type);
+        var type=new DataTypeId(Identifier.parse(task.type()));var d=document(p,type);
         if(d.isEmpty())return !task.type().startsWith("zhizi:user/") && !a.definitions().dataTypes().containsKey(type);
         var hardware=a.hardwareSnapshot(p);
         if(d.get() instanceof SoftwareDraft software&&!hardware.features().containsAll(software.requiredFeatures()))return false;
-        if(d.get() instanceof ScoreDraft score&&(score.events().size()>hardware.scoreLimit()||!hardware.features().contains(ResourceLocation.parse("zhizi:score"))))return false;
+        if(d.get() instanceof ScoreDraft score&&(score.events().size()>hardware.scoreLimit()||!hardware.features().contains(Identifier.parse("zhizi:score"))))return false;
         for(var r:d.get().refs())if(a.catalogEntry(p,r.typeId()).filter(e->e.revision().equals(r.revision())).isEmpty())return false;
         if(d.get() instanceof LogicDraft logic)TypedDocumentCodec.evaluate(logic,r->a.catalogEntry(p,r.typeId()).filter(e->e.revision().equals(r.revision())).isPresent());
         return true;

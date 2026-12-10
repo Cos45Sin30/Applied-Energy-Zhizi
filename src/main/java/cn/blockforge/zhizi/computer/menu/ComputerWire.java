@@ -6,7 +6,7 @@ import cn.blockforge.zhizi.computer.core.TypedDocumentCodec;
 import cn.blockforge.zhizi.computer.core.ComputerComposition;
 import com.google.gson.*;
 import java.util.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** Strict command grammar. Physical item movement is exclusively vanilla container slots. */
 public final class ComputerWire {
@@ -19,10 +19,10 @@ public final class ComputerWire {
             case "select_host" -> {keys(o,"command","host","selection");UUID.fromString(string(o,"host",36));number(o,"selection",0,Long.MAX_VALUE);}
             case "set_ref" -> {keys(o,"command","position","ref","draft");number(o,"position",0,8);number(o,"draft",0,Long.MAX_VALUE);TypedDocumentCodec.ref(o.getAsJsonObject("ref"));}
             case "clear_ref" -> {keys(o,"command","position","draft");number(o,"position",0,8);number(o,"draft",0,Long.MAX_VALUE);}
-            case "recipe" -> {keys(o,"command","recipe","draft");ResourceLocation.parse(string(o,"recipe",240));number(o,"draft",0,Long.MAX_VALUE);}
+            case "recipe" -> {keys(o,"command","recipe","draft");Identifier.parse(string(o,"recipe",240));number(o,"draft",0,Long.MAX_VALUE);}
             case "preview" -> keys(o,"command");
             case "start_inference" -> {keys(o,"command","draft","operation");number(o,"draft",0,Long.MAX_VALUE);operation(o);}
-            case "read_document" -> {keys(o,"command","type");ResourceLocation.parse(string(o,"type",240));}
+            case "read_document" -> {keys(o,"command","type");Identifier.parse(string(o,"type",240));}
             case "compose" -> {
                 keys(o,"command","type","mode","name","entryRevision","inputs");
                 type(o);
@@ -34,7 +34,7 @@ public final class ComputerWire {
                 for (var input : inputs) if (!input.isJsonNull()) TypedDocumentCodec.ref(input.getAsJsonObject());
             }
             case "save" -> {keys(o,"command","document","entryRevision","operation");TypedDocumentCodec.validate(TypedDocumentCodec.decode(o.getAsJsonObject("document")));number(o,"entryRevision",0,Long.MAX_VALUE);operation(o);}
-            case "start_task" -> {keys(o,"command","type","operation");ResourceLocation.parse(string(o,"type",240));operation(o);}
+            case "start_task" -> {keys(o,"command","type","operation");Identifier.parse(string(o,"type",240));operation(o);}
             case "stop_task" -> {keys(o,"command","task");UUID.fromString(string(o,"task",36));}
             default -> throw new IllegalArgumentException("UNKNOWN_COMMAND");
         }return o;
@@ -42,5 +42,5 @@ public final class ComputerWire {
     public static boolean mutation(JsonObject o){return !Set.of("refresh","page","read_document","preview","recipes").contains(string(o,"command",32));}
     public static OperationId operation(JsonObject o){return new OperationId(UUID.fromString(string(o,"operation",36)));}
     public static JsonObject command(String name){var o=new JsonObject();o.addProperty("command",name);return o;}
-    public static DataTypeId type(JsonObject o){return new DataTypeId(ResourceLocation.parse(string(o,"type",240)));}
+    public static DataTypeId type(JsonObject o){return new DataTypeId(Identifier.parse(string(o,"type",240)));}
 }

@@ -10,7 +10,7 @@ import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -102,8 +102,8 @@ public final class LogicInterfacePart implements IPart, LogicEndpoint {
     @Override public boolean takeEndpointRebuildBudget() { return ZhiziDeviceBlockEntity.takeRebuildBudget((ServerLevel)getLevel()); }
     private void resetNode() {
         generation++;
-        var saved=new CompoundTag();managed.saveToNBT(saved);managed.destroy();
-        managed=newNode();managed.loadFromNBT(saved);invalidate(true);
+        var saved=new CompoundTag();cn.blockforge.zhizi.persistence.CompoundTags.saveNode(managed, saved);managed.destroy();
+        managed=newNode();cn.blockforge.zhizi.persistence.CompoundTags.loadNode(managed, saved);invalidate(true);
     }
     @Override public void withdrawEndpointNode() { resetNode(); }
     @Override public void rebuildEndpointNode() { resetNode();scheduleCreate(); }
@@ -166,14 +166,17 @@ public final class LogicInterfacePart implements IPart, LogicEndpoint {
             part.serviced=level.getGameTime();part.logic.tickDevice();part.updateLight(level.getGameTime());
         }
     }
-    @Override public void writeToNBT(CompoundTag tag,HolderLookup.Provider registries) {
-        tag.putUUID("instanceId",instance);if(owner!=null)tag.putUUID("ownerId",owner);
-        managed.saveToNBT(tag);logic.save(tag);
+    @Override public void writeToNBT(net.minecraft.world.level.storage.ValueOutput output) {
+        var tag = new CompoundTag();
+        tag.store("instanceId", net.minecraft.core.UUIDUtil.CODEC, instance);if(owner!=null)tag.store("ownerId", net.minecraft.core.UUIDUtil.CODEC, owner);
+        cn.blockforge.zhizi.persistence.CompoundTags.saveNode(managed, tag);logic.save(tag);
+        cn.blockforge.zhizi.persistence.CompoundTags.writeFields(output, tag);
     }
-    @Override public void readFromNBT(CompoundTag tag,HolderLookup.Provider registries) {
-        if(tag.hasUUID("instanceId"))instance=tag.getUUID("instanceId");
-        owner=tag.hasUUID("ownerId")?tag.getUUID("ownerId"):null;
-        logic.load(tag);managed.loadFromNBT(tag);
+    @Override public void readFromNBT(net.minecraft.world.level.storage.ValueInput input) {
+        var tag = cn.blockforge.zhizi.persistence.CompoundTags.readFields(input);
+        if(tag.read("instanceId", net.minecraft.core.UUIDUtil.CODEC).isPresent())instance=tag.read("instanceId", net.minecraft.core.UUIDUtil.CODEC).orElseThrow();
+        owner=tag.read("ownerId", net.minecraft.core.UUIDUtil.CODEC).isPresent()?tag.read("ownerId", net.minecraft.core.UUIDUtil.CODEC).orElseThrow():null;
+        logic.load(tag);cn.blockforge.zhizi.persistence.CompoundTags.loadNode(managed, tag);
     }
     @Override public void writeToStream(RegistryFriendlyByteBuf data) { data.writeUUID(instance); data.writeBoolean(lit); }
     @Override public boolean readFromStream(RegistryFriendlyByteBuf data) {
@@ -186,9 +189,10 @@ public final class LogicInterfacePart implements IPart, LogicEndpoint {
         boxes.addBox(2,2,14,14,14,16);boxes.addBox(5,5,12,11,11,14);
     }
     @Override public float getCableConnectionLength(AECableType cable) { return 4; }
-    @Override public IPartModel getStaticModels() {
-        return new IPartModel() {
-            @Override public List<ResourceLocation> getModels() { return List.of(lit ? PanelParts.LOGIC_MODEL : PanelParts.LOGIC_OFFLINE); }
-        };
+    @Override public void collectModelData(net.neoforged.neoforge.model.data.ModelData.Builder builder) {
+        var state = lit;
+        builder.with(appeng.parts.automation.PartModelData.STATUS_INDICATOR,
+            state ? appeng.parts.automation.PartModelData.StatusIndicatorState.ACTIVE
+                : appeng.parts.automation.PartModelData.StatusIndicatorState.UNPOWERED);
     }
 }

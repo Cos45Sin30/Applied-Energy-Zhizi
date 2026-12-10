@@ -13,21 +13,11 @@
     " C "
   ],
   "key": {
-    "G": {
-      "item": "ae2:quartz_glass"
-    },
-    "Q": {
-      "item": "ae2:certus_quartz_crystal"
-    },
-    "W": {
-      "item": "limitism:copper_wire"
-    },
-    "P": {
-      "item": "limitism:steel_plate"
-    },
-    "C": {
-      "item": "ae2:logic_processor"
-    }
+    "G": "ae2:quartz_glass",
+    "Q": "ae2:certus_quartz_crystal",
+    "W": "limitism:copper_wire",
+    "P": "limitism:steel_plate",
+    "C": "ae2:logic_processor"
   },
   "result": {
     "id": "zhizi:gpu_np",

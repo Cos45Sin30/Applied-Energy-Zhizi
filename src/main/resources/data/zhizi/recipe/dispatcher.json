@@ -7,24 +7,12 @@
     "LPL"
   ],
   "key": {
-    "L": {
-      "item": "ae2:fluix_glass_cable"
-    },
-    "E": {
-      "item": "ae2:engineering_processor"
-    },
-    "I": {
-      "item": "ae2:interface"
-    },
-    "C": {
-      "item": "ae2:crafting_unit"
-    },
-    "A": {
-      "item": "ae2:annihilation_core"
-    },
-    "P": {
-      "item": "ae2:formation_core"
-    }
+    "L": "ae2:fluix_glass_cable",
+    "E": "ae2:engineering_processor",
+    "I": "ae2:interface",
+    "C": "ae2:crafting_unit",
+    "A": "ae2:annihilation_core",
+    "P": "ae2:formation_core"
   },
   "result": {
     "id": "zhizi:dispatcher",

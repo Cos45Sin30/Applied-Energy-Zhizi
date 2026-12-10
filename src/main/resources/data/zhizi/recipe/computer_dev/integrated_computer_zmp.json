@@ -13,30 +13,14 @@
     "PWP"
   ],
   "key": {
-    "C": {
-      "item": "zhizi:cpu_zmp"
-    },
-    "R": {
-      "item": "zhizi:ram_zmp"
-    },
-    "M": {
-      "item": "zhizi:topology_zmp"
-    },
-    "G": {
-      "item": "zhizi:gpu_zmp"
-    },
-    "F": {
-      "item": "limitism:tungsten_steel_frame"
-    },
-    "S": {
-      "item": "zhizi:sound_card_zmp"
-    },
-    "P": {
-      "item": "limitism:tungsten_steel_plate"
-    },
-    "W": {
-      "item": "limitism:copper_wire"
-    }
+    "C": "zhizi:cpu_zmp",
+    "R": "zhizi:ram_zmp",
+    "M": "zhizi:topology_zmp",
+    "G": "zhizi:gpu_zmp",
+    "F": "limitism:tungsten_steel_frame",
+    "S": "zhizi:sound_card_zmp",
+    "P": "limitism:tungsten_steel_plate",
+    "W": "limitism:copper_wire"
   },
   "result": {
     "id": "zhizi:integrated_computer_zmp",

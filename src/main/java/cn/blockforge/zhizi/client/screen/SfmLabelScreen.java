@@ -4,7 +4,7 @@ import cn.blockforge.zhizi.search.PinyinSearch;
 import cn.blockforge.zhizi.menu.SfmLabelMenu;
 import cn.blockforge.zhizi.network.SfmLabelPayloads;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -18,9 +18,7 @@ public final class SfmLabelScreen extends AbstractContainerScreen<SfmLabelMenu> 
     private int offset;
 
     public SfmLabelScreen(SfmLabelMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        imageWidth = 214;
-        imageHeight = 201;
+        super(menu, inventory, title, 214, 201);
     }
 
     @Override protected void init() {
@@ -81,13 +79,13 @@ public final class SfmLabelScreen extends AbstractContainerScreen<SfmLabelMenu> 
         return true;
     }
 
-    @Override protected void renderBg(GuiGraphics graphics, float partial, int x, int y) {
+    @Override public void extractBackground(GuiGraphicsExtractor graphics, int x, int y, float partial) {
         ZhiziPanelTheme.frame(graphics, leftPos, topPos, imageWidth, imageHeight);
         graphics.fill(leftPos + 8, topPos + 22, leftPos + imageWidth - 8, topPos + imageHeight - 6, ZhiziPanelTheme.REGION);
     }
 
-    @Override protected void renderLabels(GuiGraphics graphics, int x, int y) {
-        graphics.drawString(font, title, 12, 10, 0xff30343c, false);
+    @Override protected void extractLabels(GuiGraphicsExtractor graphics, int x, int y) {
+        graphics.text(font, title, 12, 10, 0xff30343c, false);
         ZhiziPanelTheme.underline(graphics, 12, 20, font.width(title));
     }
 }

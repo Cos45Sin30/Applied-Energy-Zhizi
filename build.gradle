@@ -1,12 +1,37 @@
 plugins {
     id 'java-library'
-    id 'net.neoforged.moddev' version '2.0.143'
+    id 'net.neoforged.moddev' version '2.0.150'
 }
 
-version = mod_version
+def target = providers.gradleProperty('zhiziTarget').getOrElse('26.1')
+if (!['26.1', '26.2', '26.3'].contains(target)) {
+    throw new GradleException("Unsupported Zhizi target: ${target}")
+}
+def targetProperties = new Properties()
+if (target == '26.1') {
+    file('gradle.properties').withInputStream { targetProperties.load(it) }
+} else {
+    file("gradle/targets/${target}.properties").withInputStream { targetProperties.load(it) }
+}
+def targetValue = { String key ->
+    gradle.startParameter.projectProperties.get(key) ?: targetProperties.getProperty(key)
+}
+def targetMinecraftVersion = targetValue('minecraft_version')
+def targetMinecraftVersionRange = targetValue('minecraft_version_range')
+def targetNeoVersion = targetValue('neo_version')
+def targetNeoVersionRange = targetValue('neo_version_range')
+def targetModVersion = targetValue('mod_version')
+def targetAe2Version = targetValue('ae2_version')
+def targetGuideMeVersion = targetValue('guideme_version')
+def targetJeiVersion = targetValue('jei_version')
+def targetJeiModrinthVersion = targetValue('jei_modrinth_version')
+
+sourceSets.main.java.srcDir(target == '26.1' ? 'src/mc26_1/java' : 'src/mc26_2/java')
+
+version = targetModVersion
 group = mod_group_id
 base { archivesName = 'Applied-Energy-Zhizi' }
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 repositories {
     maven { url = 'https://libraries.minecraft.net/' }
@@ -23,17 +48,36 @@ repositories {
     mavenCentral()
 }
 
+def localCompatibilityJars = providers.gradleProperty('zhiziCompatibilityJars')
+
 dependencies {
-    compileOnly 'maven.modrinth:ae2:19.2.20'
-    compileOnly 'maven.modrinth:mekanism:10.7.19.85'
-    compileOnly 'mezz.jei:jei-1.21.1-common-api:19.64.0.455'
-    compileOnly 'mezz.jei:jei-1.21.1-neoforge-api:19.64.0.455'
-    runtimeOnly 'maven.modrinth:ae2:19.2.20'
-    runtimeOnly 'maven.modrinth:guideme:21.1.22'
+    if (localCompatibilityJars.isPresent()) {
+        def directory = file(localCompatibilityJars.get())
+        def ae2 = files(new File(directory, "appliedenergistics2-${targetAe2Version}.jar"))
+        compileOnly ae2
+        runtimeOnly ae2
+        runtimeOnly files(new File(directory, "guideme-${targetGuideMeVersion}.jar"))
+        compileOnly files(new File(directory, "jei-${targetMinecraftVersion}-neoforge-${targetJeiVersion}.jar"))
+    } else {
+        compileOnly "maven.modrinth:ae2:${targetAe2Version}"
+        runtimeOnly "maven.modrinth:ae2:${targetAe2Version}"
+        runtimeOnly "maven.modrinth:guideme:${targetGuideMeVersion}"
+        compileOnly "maven.modrinth:jei:${targetJeiModrinthVersion}"
+    }
 }
 
 neoForge {
-    version = neo_version
+    version = targetNeoVersion
+    runs {
+        client { client() }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+        configureEach {
+            gameDirectory = file(providers.gradleProperty('zhiziRunDirectory').getOrElse('run/' + targetMinecraftVersion))
+        }
+    }
     mods { zhizi { sourceSet sourceSets.main } }
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
@@ -65,6 +109,8 @@ tasks.register('validateZhiziResources') {
                         throw new GradleException('Offline model textures exist but are not registered in the block atlas: ' + value)
                 }
             }
+            if (source.parentFile.name == 'dispatcher' && model.elements?.size() != 1)
+                throw new GradleException('Dispatcher model must use the face textures on a single casing: ' + source)
             (model.elements ?: []).each { element -> element.faces.values().each { face ->
                 String texture = face.texture
                 int depth = 0
@@ -74,6 +120,16 @@ tasks.register('validateZhiziResources') {
                 }
                 own(texture, 'textures', '.png')
             } }
+        }
+        ['block', 'offline/block'].each { folder ->
+            ['front', 'side', 'top', 'primary', 'secondary', 'target'].each { face ->
+                def texture = new File(root, "assets/zhizi/textures/${folder}/dispatcher_${face}.png")
+                def image = javax.imageio.ImageIO.read(texture)
+                for (int y = 0; y < image.height; y++)
+                    for (int x = 0; x < image.width; x++)
+                        if ((image.getRGB(x, y) >>> 24) != 255)
+                            throw new GradleException("Dispatcher casing has a transparent pixel at (${x}, ${y}): ${texture}")
+            }
         }
         ['dispatcher', 'logic_interface', 'dispatch_panel'].each { id ->
             def states = parsed[new File(root, 'assets/zhizi/blockstates/' + id + '.json').canonicalPath]
@@ -91,6 +147,17 @@ tasks.register('validateZhiziResources') {
                 }
             }
             if (!new File(root, 'data/zhizi/loot_table/blocks/' + id + '.json').isFile()) throw new GradleException('Missing loot: ' + id)
+        }
+        fileTree(new File(root, 'assets/zhizi/models/item')).matching { include '*.json' }.each { source ->
+            def entry = new File(root, 'assets/zhizi/items/' + source.name)
+            if (!entry.isFile()) throw new GradleException('Missing item definition: ' + source.name)
+            own(parsed[entry.canonicalPath].model.model as String, 'models', '.json')
+        }
+        ['logic_interface', 'dispatch_panel_part', 'display_panel_part', 'logic_integration_panel'].each { id ->
+            def part = new File(root, 'assets/zhizi/ae2/parts/' + id + '.json')
+            if (!part.isFile()) throw new GradleException('Missing AE2 part model: ' + id)
+            def variants = parsed[part.canonicalPath].model
+            ['active', 'powered', 'unpowered'].each { own(variants[it] as String, 'models', '.json') }
         }
         def computers = ['computer_case', 'integrated_computer_np', 'integrated_computer_bp', 'integrated_computer_dp', 'integrated_computer_zmp', 'book_ingestor', 'display_panel', 'overclock_inference']
         def computerHardware = ['cpu', 'ram', 'gpu', 'sound_card'].collectMany { kind -> ['np', 'bp', 'dp', 'zmp'].collect { stage -> kind + '_' + stage } } + ['hdd_np', 'flash_bp', 'topology_dp', 'topology_zmp', 'fan_np']
@@ -117,7 +184,7 @@ tasks.register('validateZhiziResources') {
                 if (id in ['computer_case', 'integrated_computer_dp', 'integrated_computer_zmp']) {
                     def center = recipe.pattern[1][1] as String
                     def expected = id == 'integrated_computer_zmp' ? 'limitism:tungsten_steel_frame' : 'limitism:stainless_steel_frame'
-                    if (recipe.key[center]?.item != expected) throw new GradleException('Wrong stage frame at recipe center: ' + id)
+                    if (recipe.key[center] != expected) throw new GradleException('Wrong stage frame at recipe center: ' + id)
                 }
             }
         }
@@ -133,10 +200,10 @@ tasks.register('validateZhiziResources') {
     }
 }
 processResources {
-    def props = [minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
-                 neo_version_range: neo_version_range, loader_version_range: loader_version_range,
-                 mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
-                 mod_authors: mod_authors]
+    def props = [minecraft_version: targetMinecraftVersion, minecraft_version_range: targetMinecraftVersionRange,
+                 neo_version_range: targetNeoVersionRange, loader_version_range: loader_version_range,
+                 mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: targetModVersion,
+                 mod_authors: mod_authors, ae2_version: targetAe2Version, guideme_version: targetGuideMeVersion]
     inputs.properties props
     filteringCharset = 'UTF-8'
     filesMatching('META-INF/neoforge.mods.toml') { expand props }

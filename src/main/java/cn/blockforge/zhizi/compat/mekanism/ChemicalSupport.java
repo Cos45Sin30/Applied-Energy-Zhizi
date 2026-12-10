@@ -7,38 +7,31 @@ import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 
-/** Optional linkage gate. No common signature or static field links a Mek class. */
+/** Chemical data can be loaded, but this build has no Mekanism runtime adapter. */
 public final class ChemicalSupport {
-    private ChemicalSupport(){}
-    public static boolean available(){
-        var mods=net.neoforged.fml.ModList.get();return mods!=null&&mods.isLoaded("mekanism");
+    private ChemicalSupport() {}
+
+    public static boolean available() { return false; }
+    public static boolean tagged(Identifier id, Identifier tag) { return false; }
+    public static java.util.List<ResourceMark> preview(Identifier id, boolean tag) { return java.util.List.of(); }
+    public static boolean hasPort(ServerLevel level, BlockPos pos, Direction face) { return false; }
+
+    public static ResourcePort<ResourcePort.Key> port(ServerLevel level, BlockPos pos, Direction face, BooleanSupplier gate) {
+        return new UnavailableResourcePort(ResourcePort.Status.UNSUPPORTED);
     }
-    public static boolean tagged(ResourceLocation id, ResourceLocation tag) {
-        return available() && MekChemicalPort.tagged(id, tag);
-    }
-    public static java.util.List<ResourceMark> preview(ResourceLocation id, boolean tag) {
-        return available() ? MekChemicalPort.preview(id, tag) : java.util.List.of();
-    }
-    public static boolean registered(ResourceLocation id){return available()&&MekChemicalPort.registered(id);}
-    public static boolean hasPort(ServerLevel level,BlockPos pos,Direction face){
-        return available()&&MekChemicalPort.hasPort(level,pos,face);
-    }
-    public static ResourcePort<ResourcePort.Key> port(ServerLevel level,BlockPos pos,Direction face,BooleanSupplier gate){
-        return available()?new MekChemicalPort(level,pos,face,gate):new UnavailableResourcePort(ResourcePort.Status.UNSUPPORTED);
-    }
-    /** JEI callers pass getIngredient(); only native chemical stacks become chemical marks. */
-    public static Optional<ResourceMark> tryMark(Object ingredient){return available()?MekChemicalGhost.mark(ingredient):Optional.empty();}
-    public static Optional<ResourceMark> ghost(Object ingredient){return tryMark(ingredient);}
-    /** Read-only peek on a defensive copy; never extracts or modulates the carried item. */
-    public static Optional<ResourceMark> itemMark(ItemStack stack){return available()?MekChemicalGhost.itemMark(stack):Optional.empty();}
-    public record Icon(ResourceLocation texture,int tint){}
-    public static Optional<Icon> icon(ResourceMark mark){return available()?MekChemicalGhost.icon(mark):Optional.empty();}
-    public static Component label(ResourceMark mark){
-        if(available())return MekChemicalGhost.label(mark);
-        return Component.literal(mark.key() instanceof ResourceKeys.Chemical c?c.id().toString():String.valueOf(mark.key()));
+
+    public static Optional<ResourceMark> tryMark(Object ingredient) { return Optional.empty(); }
+    public static Optional<ResourceMark> ghost(Object ingredient) { return Optional.empty(); }
+    public static Optional<ResourceMark> itemMark(ItemStack stack) { return Optional.empty(); }
+    public record Icon(Identifier texture, int tint) {}
+    public static Optional<Icon> icon(ResourceMark mark) { return Optional.empty(); }
+
+    public static Component label(ResourceMark mark) {
+        return Component.literal(mark.key() instanceof ResourceKeys.Chemical chemical
+            ? chemical.id().toString() : String.valueOf(mark.key()));
     }
 }

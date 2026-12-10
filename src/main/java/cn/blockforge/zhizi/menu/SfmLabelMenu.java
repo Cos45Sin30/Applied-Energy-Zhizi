@@ -26,7 +26,7 @@ public final class SfmLabelMenu extends AbstractContainerMenu {
         super(ZhiziRegistries.SFM_LABEL_MENU.get(), id);
         endpoint = null;
         session = buffer.readUUID();
-        labels = buffer.readCollection(net.minecraft.network.FriendlyByteBuf.limitValue(java.util.ArrayList::new, 128), input -> input.readUtf(64));
+        labels = SfmLabelPayloads.LABELS.decode(buffer);
     }
 
     private SfmLabelMenu(int id, LogicEndpoint endpoint, UUID session, List<String> labels) {
@@ -43,7 +43,7 @@ public final class SfmLabelMenu extends AbstractContainerMenu {
         player.openMenu(new SimpleMenuProvider((id, inventory, actor) -> new SfmLabelMenu(id, endpoint, session, labels),
             Component.translatable("gui.zhizi.c7.sfm.labels")), buffer -> {
                 buffer.writeUUID(session);
-                buffer.writeCollection(labels, (out, label) -> out.writeUtf(label, 64));
+                SfmLabelPayloads.LABELS.encode(buffer, labels);
             });
     }
 
@@ -59,7 +59,7 @@ public final class SfmLabelMenu extends AbstractContainerMenu {
             SfmLabels.refreshEndpoint(player, endpoint);
         }
         catch (IllegalArgumentException invalid) {
-            player.displayClientMessage(Component.translatable("message.zhizi.sfm_label_invalid"), true);
+            cn.blockforge.zhizi.persistence.CompoundTags.playerMessage(player, Component.translatable("message.zhizi.sfm_label_invalid"), true);
         }
         labels = labels(endpoint);
         SfmLabelPayloads.sync(player, this);
@@ -72,9 +72,9 @@ public final class SfmLabelMenu extends AbstractContainerMenu {
     private static boolean valid(Player player, LogicEndpoint endpoint) {
         if (!(player instanceof ServerPlayer server) || !SfmLabels.available() || endpoint == null || endpoint.isRemoved()
             || endpoint.getLevel() != player.level() || !player.isAlive() || player.isSpectator()
-            || player.distanceToSqr(endpoint.getBlockPos().getCenter()) > 64
-            || !server.serverLevel().isLoaded(endpoint.getBlockPos()) || !SfmLabels.canEdit(server, endpoint)) return false;
-        var live = server.serverLevel().getBlockEntity(endpoint.getBlockPos());
+            || player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(endpoint.getBlockPos())) > 64
+            || !server.level().isLoaded(endpoint.getBlockPos()) || !SfmLabels.canEdit(server, endpoint)) return false;
+        var live = server.level().getBlockEntity(endpoint.getBlockPos());
         if (live == endpoint) return true;
         return live instanceof IPartHost host && java.util.Arrays.stream(net.minecraft.core.Direction.values())
             .anyMatch(side -> host.getPart(side) == endpoint);

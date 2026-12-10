@@ -124,7 +124,7 @@ public final class LogicEndpointState {
     /** Queries expose only the last shared commit; current authority can always revoke it immediately. */
     public int runtimeSignal() {
         var lease=committedSignalLease;
-        if(endpoint.getLevel()==null||endpoint.getLevel().isClientSide||lease==null)return 0;
+        if(endpoint.getLevel()==null||endpoint.getLevel().isClientSide()||lease==null)return 0;
         if(!validOutputFace(lease.face())||!signalAuthority(committedSignalHost,committedSignalProof,true)||endpoint.getLevel().getGameTime()>=lease.expiresAt()){
             if(lease.level()>0){needsSignalReassert=true;signalChanged();}return 0;
         }
@@ -141,7 +141,7 @@ public final class LogicEndpointState {
     }
     /** Called for every tracked interface only after all level work and host watchdogs have finished. */
     public void commitRuntimeSignal() {
-        if(endpoint.getLevel()==null||endpoint.getLevel().isClientSide)return;
+        if(endpoint.getLevel()==null||endpoint.getLevel().isClientSide())return;
         signalLeases.revokeWhere(lease->!validOutputFace(lease.face()));
         boolean gate=signalAuthority(signalHost,signalProof,false);
         long revision=signalHost==null?-1:signalHost.programs().revision();
@@ -256,30 +256,30 @@ public final class LogicEndpointState {
             sfmLabels.forEach(label -> labels.add(net.minecraft.nbt.StringTag.valueOf(label)));
             tag.put("sfmLabels", labels);
         }
-        tag.putUUID("endpointId",endpointId);
-        if(ownerClaim!=null)tag.putUUID("ownerClaim",ownerClaim);
+        tag.store("endpointId", net.minecraft.core.UUIDUtil.CODEC, endpointId);
+        if(ownerClaim!=null)tag.store("ownerClaim", net.minecraft.core.UUIDUtil.CODEC, ownerClaim);
         if(autoBindSuppressed)tag.putBoolean("autoBindSuppressed",true);
         tag.putLong("modeRevision",modeRevision);tag.putString("lastConfirmedMode",lastConfirmedMode.name());
     }
     public void load(CompoundTag tag) {
         sfmLabels.clear();
-        var labels = tag.getList("sfmLabels", net.minecraft.nbt.Tag.TAG_STRING);
+        var labels = tag.getListOrEmpty("sfmLabels");
         for (int i = 0; i < Math.min(labels.size(), 128); i++) {
-            var label = labels.getString(i);
+            var label = labels.getStringOr(i, "");
             if (!label.isBlank() && label.length() <= 64 && label.codePoints().noneMatch(Character::isISOControl))
                 sfmLabels.add(label);
         }
         revokeResourceLease();
         signalLeases.clear();signalHost=null;signalProof=null;
         committedSignalLease=null;committedSignalHost=null;committedSignalProof=null;needsSignalReassert=false;
-        if(tag.hasUUID("endpointId"))endpointId=tag.getUUID("endpointId");
-        ownerClaim=tag.hasUUID("ownerClaim")?tag.getUUID("ownerClaim"):null;
-        autoBindSuppressed=tag.getBoolean("autoBindSuppressed");
-        try {lastConfirmedMode=InterfaceConnectionMode.valueOf(tag.getString("lastConfirmedMode"));}
+        if(tag.read("endpointId", net.minecraft.core.UUIDUtil.CODEC).isPresent())endpointId=tag.read("endpointId", net.minecraft.core.UUIDUtil.CODEC).orElseThrow();
+        ownerClaim=tag.read("ownerClaim", net.minecraft.core.UUIDUtil.CODEC).isPresent()?tag.read("ownerClaim", net.minecraft.core.UUIDUtil.CODEC).orElseThrow():null;
+        autoBindSuppressed=tag.getBooleanOr("autoBindSuppressed", false);
+        try {lastConfirmedMode=InterfaceConnectionMode.valueOf(tag.getStringOr("lastConfirmedMode", ""));}
         catch(IllegalArgumentException exception) {lastConfirmedMode=InterfaceConnectionMode.DIRECT_COUNTED;}
-        modeRevision=tag.getLong("modeRevision")+1;mode=InterfaceConnectionMode.VERIFYING;fault=Fault.VERIFYING;
+        modeRevision=tag.getLongOr("modeRevision", 0L)+1;mode=InterfaceConnectionMode.VERIFYING;fault=Fault.VERIFYING;
         portWithdrawn=false;candidate=null;proofSince=Long.MIN_VALUE;
-        var selected = tag.getString("sfmIconLabel");
+        var selected = tag.getStringOr("sfmIconLabel", "");
         sfmIconLabel = selected.isBlank() || selected.length() > 64 || selected.codePoints().anyMatch(Character::isISOControl) ? null : selected;
     }
 }

@@ -28,24 +28,24 @@ public final class ZhiziRegistries {
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, Zhizi.MODID);
     public static final DeferredRegister<DataComponentType<?>> COMPONENTS = DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, Zhizi.MODID);
 
-    public static final DeferredHolder<Block, DispatcherBlock> DISPATCHER = BLOCKS.register("dispatcher", () -> new DispatcherBlock(deviceProperties()));
+    public static final DeferredHolder<Block, DispatcherBlock> DISPATCHER = BLOCKS.register("dispatcher", () -> new DispatcherBlock(deviceProperties("dispatcher")));
     public static final DeferredHolder<Block, LogicInterfaceBlock> LOGIC_INTERFACE = BLOCKS.register("logic_interface", () -> new LogicInterfaceBlock(
-        deviceProperties().isRedstoneConductor((state,level,pos)->false)));
-    public static final DeferredHolder<Block, DispatchPanelBlock> DISPATCH_PANEL = BLOCKS.register("dispatch_panel", () -> new DispatchPanelBlock(deviceProperties()));
+        deviceProperties("logic_interface").isRedstoneConductor((state,level,pos)->false)));
+    public static final DeferredHolder<Block, DispatchPanelBlock> DISPATCH_PANEL = BLOCKS.register("dispatch_panel", () -> new DispatchPanelBlock(deviceProperties("dispatch_panel")));
     public static final DeferredHolder<Item, BlockItem> DISPATCHER_ITEM = ITEMS.register("dispatcher",
-        () -> new cn.blockforge.zhizi.item.DispatcherItem(DISPATCHER.get(), new Item.Properties()));
-    public static final DeferredHolder<Item, cn.blockforge.zhizi.part.LogicInterfacePartItem> LOGIC_INTERFACE_ITEM = ITEMS.register("logic_interface", () -> new cn.blockforge.zhizi.part.LogicInterfacePartItem(new Item.Properties()));
-    public static final DeferredHolder<Item, BlockItem> DISPATCH_PANEL_ITEM = ITEMS.register("dispatch_panel", () -> new BlockItem(DISPATCH_PANEL.get(), new Item.Properties()));
-    public static final DeferredHolder<Item, LogicWrenchItem> LOGIC_WRENCH = ITEMS.register("logic_wrench", () -> new LogicWrenchItem(new Item.Properties().stacksTo(1)));
-    public static final DeferredHolder<Item, RecoveryTokenItem> RECOVERY_TOKEN = ITEMS.register("recovery_token", () -> new RecoveryTokenItem(new Item.Properties().stacksTo(1)));
+        () -> new cn.blockforge.zhizi.item.DispatcherItem(DISPATCHER.get(), itemProperties("dispatcher").useBlockDescriptionPrefix()));
+    public static final DeferredHolder<Item, cn.blockforge.zhizi.part.LogicInterfacePartItem> LOGIC_INTERFACE_ITEM = ITEMS.register("logic_interface", () -> new cn.blockforge.zhizi.part.LogicInterfacePartItem(itemProperties("logic_interface")));
+    public static final DeferredHolder<Item, BlockItem> DISPATCH_PANEL_ITEM = ITEMS.register("dispatch_panel", () -> new BlockItem(DISPATCH_PANEL.get(), itemProperties("dispatch_panel").useBlockDescriptionPrefix()));
+    public static final DeferredHolder<Item, LogicWrenchItem> LOGIC_WRENCH = ITEMS.register("logic_wrench", () -> new LogicWrenchItem(itemProperties("logic_wrench").stacksTo(1)));
+    public static final DeferredHolder<Item, RecoveryTokenItem> RECOVERY_TOKEN = ITEMS.register("recovery_token", () -> new RecoveryTokenItem(itemProperties("recovery_token").stacksTo(1)));
     public static final DeferredHolder<Item, cn.blockforge.zhizi.memo.MemoNotebookItem> MEMO_NOTEBOOK =
         ITEMS.register("memo_notebook", cn.blockforge.zhizi.memo.MemoNotebookItem::new);
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DispatcherBlockEntity>> DISPATCHER_BE = BLOCK_ENTITIES.register("dispatcher", () -> BlockEntityType.Builder.of(DispatcherBlockEntity::new, DISPATCHER.get()).build(null));
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<LogicInterfaceBlockEntity>> LOGIC_INTERFACE_BE = BLOCK_ENTITIES.register("logic_interface", () -> BlockEntityType.Builder.of(LogicInterfaceBlockEntity::new, LOGIC_INTERFACE.get()).build(null));
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DispatchPanelBlockEntity>> DISPATCH_PANEL_BE = BLOCK_ENTITIES.register("dispatch_panel", () -> BlockEntityType.Builder.of(DispatchPanelBlockEntity::new, DISPATCH_PANEL.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DispatcherBlockEntity>> DISPATCHER_BE = BLOCK_ENTITIES.register("dispatcher", () -> new BlockEntityType<>(DispatcherBlockEntity::new, DISPATCHER.get()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<LogicInterfaceBlockEntity>> LOGIC_INTERFACE_BE = BLOCK_ENTITIES.register("logic_interface", () -> new BlockEntityType<>(LogicInterfaceBlockEntity::new, LOGIC_INTERFACE.get()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DispatchPanelBlockEntity>> DISPATCH_PANEL_BE = BLOCK_ENTITIES.register("dispatch_panel", () -> new BlockEntityType<>(DispatchPanelBlockEntity::new, DISPATCH_PANEL.get()));
     public static final DeferredHolder<Item, Item> DISPATCH_CARD = ITEMS.register("dispatch_card",
-        () -> new cn.blockforge.zhizi.item.DispatchCardItem(new Item.Properties().stacksTo(1)));
+        () -> new cn.blockforge.zhizi.item.DispatchCardItem(itemProperties("dispatch_card").stacksTo(1)));
     public static final java.util.List<DeferredHolder<Item, BreakUpgradeItem>> BREAK_UPGRADES =
         java.util.stream.IntStream.rangeClosed(0, 5).mapToObj(level -> ITEMS.register(
             level == 0 ? "break_upgrade_silk" : "break_upgrade_mining_" + level, () -> new BreakUpgradeItem(level))).toList();
@@ -56,9 +56,9 @@ public final class ZhiziRegistries {
     public static final java.util.Map<cn.blockforge.zhizi.computer.block.ComputerMachineKind, DeferredHolder<Block, cn.blockforge.zhizi.computer.block.ComputerMachineBlock>> COMPUTER_BLOCKS = registerComputerBlocks();
     public static final java.util.Map<cn.blockforge.zhizi.computer.block.ComputerMachineKind, DeferredHolder<Item, cn.blockforge.zhizi.computer.item.ComputerBlockItem>> COMPUTER_ITEMS = registerComputerItems();
     public static final java.util.Map<String, DeferredHolder<Item, cn.blockforge.zhizi.computer.item.ComputerHardwareItem>> COMPUTER_HARDWARE = registerComputerHardware();
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<cn.blockforge.zhizi.computer.blockentity.ComputerDeviceBlockEntity>> COMPUTER_BE = BLOCK_ENTITIES.register("computer_device", () -> BlockEntityType.Builder.of(
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<cn.blockforge.zhizi.computer.blockentity.ComputerDeviceBlockEntity>> COMPUTER_BE = BLOCK_ENTITIES.register("computer_device", () -> new BlockEntityType<>(
         cn.blockforge.zhizi.computer.blockentity.ComputerDeviceBlockEntity::new,
-        COMPUTER_BLOCKS.values().stream().map(DeferredHolder::get).toArray(Block[]::new)).build(null));
+        COMPUTER_BLOCKS.values().stream().map(DeferredHolder::get).toArray(Block[]::new)));
     public static final DeferredHolder<MenuType<?>, MenuType<cn.blockforge.zhizi.computer.menu.ComputerMenu>> COMPUTER_MENU = MENUS.register("computer", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(cn.blockforge.zhizi.computer.menu.ComputerMenu::new));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<cn.blockforge.zhizi.computer.storage.VolumeReference>> COMPUTER_VOLUME = COMPONENTS.register("computer_volume", () -> DataComponentType.<cn.blockforge.zhizi.computer.storage.VolumeReference>builder()
         .persistent(cn.blockforge.zhizi.computer.storage.VolumeReference.CODEC)
@@ -67,18 +67,18 @@ public final class ZhiziRegistries {
     private static java.util.Map<cn.blockforge.zhizi.computer.block.ComputerMachineKind, DeferredHolder<Block, cn.blockforge.zhizi.computer.block.ComputerMachineBlock>> registerComputerBlocks() {
         var result = new java.util.LinkedHashMap<cn.blockforge.zhizi.computer.block.ComputerMachineKind, DeferredHolder<Block, cn.blockforge.zhizi.computer.block.ComputerMachineBlock>>();
         for (var kind : cn.blockforge.zhizi.computer.block.ComputerMachineKind.values())
-            result.put(kind, BLOCKS.register(kind.id(), () -> new cn.blockforge.zhizi.computer.block.ComputerMachineBlock(deviceProperties(), kind)));
+            result.put(kind, BLOCKS.register(kind.id(), () -> new cn.blockforge.zhizi.computer.block.ComputerMachineBlock(deviceProperties(kind.id()), kind)));
         return java.util.Collections.unmodifiableMap(result);
     }
     private static java.util.Map<cn.blockforge.zhizi.computer.block.ComputerMachineKind, DeferredHolder<Item, cn.blockforge.zhizi.computer.item.ComputerBlockItem>> registerComputerItems() {
         var result = new java.util.LinkedHashMap<cn.blockforge.zhizi.computer.block.ComputerMachineKind, DeferredHolder<Item, cn.blockforge.zhizi.computer.item.ComputerBlockItem>>();
-        COMPUTER_BLOCKS.forEach((kind, block) -> result.put(kind, ITEMS.register(kind.id(), () -> new cn.blockforge.zhizi.computer.item.ComputerBlockItem(block.get(), new Item.Properties().stacksTo(1), kind))));
+        COMPUTER_BLOCKS.forEach((kind, block) -> result.put(kind, ITEMS.register(kind.id(), () -> new cn.blockforge.zhizi.computer.item.ComputerBlockItem(block.get(), itemProperties(kind.id()).useBlockDescriptionPrefix().stacksTo(1), kind))));
         return java.util.Collections.unmodifiableMap(result);
     }
     private static java.util.Map<String, DeferredHolder<Item, cn.blockforge.zhizi.computer.item.ComputerHardwareItem>> registerComputerHardware() {
         var result = new java.util.LinkedHashMap<String, DeferredHolder<Item, cn.blockforge.zhizi.computer.item.ComputerHardwareItem>>();
         cn.blockforge.zhizi.computer.hardware.ComputerHardwareCatalog.DEFAULTS.forEach((id, profile) -> result.put(id, ITEMS.register(id,
-            () -> new cn.blockforge.zhizi.computer.item.ComputerHardwareItem(new Item.Properties().stacksTo(1), profile.id(), profile.kind(), profile.stage()))));
+            () -> new cn.blockforge.zhizi.computer.item.ComputerHardwareItem(itemProperties(id).stacksTo(1), profile.id(), profile.kind(), profile.stage()))));
         return java.util.Collections.unmodifiableMap(result);
     }
     // Component registration shell: C4 adds the audited record/owner codec, never resource data.
@@ -97,7 +97,14 @@ public final class ZhiziRegistries {
             });
             COMPUTER_HARDWARE.values().forEach(item -> output.accept(item.get()));
         }).build());
-    private static BlockBehaviour.Properties deviceProperties() { return BlockBehaviour.Properties.of().strength(2.0F); }
+    private static BlockBehaviour.Properties deviceProperties(String name) {
+        return BlockBehaviour.Properties.of().strength(2.0F).setId(
+            net.minecraft.resources.ResourceKey.create(Registries.BLOCK, net.minecraft.resources.Identifier.fromNamespaceAndPath(Zhizi.MODID, name)));
+    }
+    public static Item.Properties itemProperties(String name) {
+        return new Item.Properties().setId(
+            net.minecraft.resources.ResourceKey.create(Registries.ITEM, net.minecraft.resources.Identifier.fromNamespaceAndPath(Zhizi.MODID, name)));
+    }
     public static void register(IEventBus bus) {
         BLOCKS.register(bus); ITEMS.register(bus); BLOCK_ENTITIES.register(bus);
         MENUS.register(bus); COMPONENTS.register(bus); TABS.register(bus);

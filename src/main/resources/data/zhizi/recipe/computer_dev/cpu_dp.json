@@ -8,18 +8,10 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "zhizi:cpu_bp"
-    },
-    {
-      "item": "limitism:stainless_steel_plate"
-    },
-    {
-      "item": "limitism:copper_wire"
-    },
-    {
-      "item": "ae2:calculation_processor"
-    }
+    "zhizi:cpu_bp",
+    "limitism:stainless_steel_plate",
+    "limitism:copper_wire",
+    "ae2:calculation_processor"
   ],
   "result": {
     "id": "zhizi:cpu_dp",

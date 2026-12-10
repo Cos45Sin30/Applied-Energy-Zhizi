@@ -4,7 +4,7 @@ import static cn.blockforge.zhizi.computer.api.ComputerTypes.*;
 import cn.blockforge.zhizi.computer.core.TypedDocumentCodec;
 import com.google.gson.JsonObject;
 import java.util.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** Typed public command builders for UI/validation. Hardware installation uses real vanilla slots. */
 public final class ComputerCommands {
@@ -15,7 +15,7 @@ public final class ComputerCommands {
     public record Page(CatalogFilter filter,Optional<String> cursor,int limit) implements Command{}
     public record SetRef(int position,DataRef reference,Revision draftRevision) implements Command{}
     public record ClearRef(int position,Revision draftRevision) implements Command{}
-    public record SelectRecipe(ResourceLocation recipe,Revision draftRevision) implements Command{}
+    public record SelectRecipe(Identifier recipe,Revision draftRevision) implements Command{}
     public record Recipes(int page) implements Command{}
     public record Preview() implements Command{}
     public record StartInference(Revision draftRevision,OperationId operation) implements Command{}

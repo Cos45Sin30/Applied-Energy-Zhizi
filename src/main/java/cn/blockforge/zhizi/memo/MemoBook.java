@@ -10,7 +10,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,7 +28,8 @@ public final class MemoBook extends SavedData {
     private static final String GIFT = "zhizi_memo_given";
     private static final String OWNER = "zhizi_memo_owner";
     private static final String MARKER = "zhizi_memo_entry";
-    private static final SavedData.Factory<MemoBook> FACTORY = new SavedData.Factory<>(MemoBook::new, MemoBook::load, null);
+    private static final net.minecraft.world.level.saveddata.SavedDataType<MemoBook> DATA_TYPE =
+        cn.blockforge.zhizi.persistence.SavedDataCodec.create("zhizi_memo_book", MemoBook::new, MemoBook::load, MemoBook::save);
 
     private final Map<UUID, Entry> entries = new LinkedHashMap<>();
     private final Map<UUID, Appearance> appearances = new HashMap<>();
@@ -56,7 +57,7 @@ public final class MemoBook extends SavedData {
     }
 
     static MemoBook get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "zhizi_memo_book");
+        return server.overworld().getDataStorage().computeIfAbsent(DATA_TYPE);
     }
 
     public static void registerEvents() {
@@ -81,19 +82,19 @@ public final class MemoBook extends SavedData {
         var data = stack.get(DataComponents.CUSTOM_DATA);
         if (!isNotebook(stack) || data == null) return false;
         var tag = data.copyTag();
-        return tag.hasUUID(OWNER) && player.getUUID().equals(tag.getUUID(OWNER));
+        return tag.read(OWNER, net.minecraft.core.UUIDUtil.CODEC).isPresent() && player.getUUID().equals(tag.read(OWNER, net.minecraft.core.UUIDUtil.CODEC).orElseThrow());
     }
 
     public static void login(ServerPlayer player) {
         var given = player.getPersistentData();
-        if (!given.getBoolean(GIFT)) give(player);
-        get(player.getServer()).show(player, View.HUD, null, "");
+        if (!given.getBooleanOr(GIFT, false)) give(player);
+        get(player.level().getServer()).show(player, View.HUD, null, "");
     }
 
     private static void give(ServerPlayer player) {
         var stack = ZhiziRegistries.MEMO_NOTEBOOK.get().getDefaultInstance();
         net.minecraft.world.item.component.CustomData.update(DataComponents.CUSTOM_DATA, stack,
-            tag -> tag.putUUID(OWNER, player.getUUID()));
+            tag -> tag.store(OWNER, net.minecraft.core.UUIDUtil.CODEC, player.getUUID()));
         if (player.getInventory().add(stack)) player.getPersistentData().putBoolean(GIFT, true);
     }
 
@@ -127,11 +128,11 @@ public final class MemoBook extends SavedData {
 
     void edit(ServerPlayer player, CompoundTag data) {
         if (!owns(player, player.getMainHandItem()) && !owns(player, player.getOffhandItem())) return;
-        var action = choice(Action.class, data.getString("action"), null);
+        var action = choice(Action.class, data.getStringOr("action", ""), null);
         var view = editViews.get(player);
         if (action == null || view == null) return;
         var owner = player.getUUID();
-        var id = data.hasUUID("id") ? data.getUUID("id") : null;
+        var id = data.read("id", net.minecraft.core.UUIDUtil.CODEC).isPresent() ? data.read("id", net.minecraft.core.UUIDUtil.CODEC).orElseThrow() : null;
         var entry = entries.get(id);
         boolean mine = entry != null && entry.owner.equals(owner);
         switch (action) {
@@ -143,15 +144,15 @@ public final class MemoBook extends SavedData {
             case ATTACH -> {
                 if (view.view != View.ATTACH || !mine || entry.anchor != null) return;
                 var pos = view.pos;
-                if (!near(player, pos) || player.serverLevel().getBlockState(pos).isAir()
+                if (!near(player, pos) || player.level().getBlockState(pos).isAir()
                     || entries.values().stream().anyMatch(other -> attached(other, player, pos))) return;
-                var attached = spawn(player.serverLevel(), pos, entry);
+                var attached = spawn(player.level(), pos, entry);
                 if (attached == null) return;
                 entries.put(id, entry.anchor(attached));
             }
             case DETACH -> {
                 if (!mine || entry.anchor == null || !id.equals(view.entry) || !nearAnchor(player, entry)) return;
-                remove(player.serverLevel(), entry.anchor);
+                remove(player.level(), entry.anchor);
                 entries.put(id, entry.anchor(null));
             }
             case SAVE -> {
@@ -159,22 +160,22 @@ public final class MemoBook extends SavedData {
                 if (entry != null && (entry.anchor == null ? !mine : !id.equals(view.entry) || !nearAnchor(player, entry))) return;
                 if (view.view == View.BUBBLE && (entry == null || !id.equals(view.entry))) return;
                 if (entry == null && ownedCount(owner) >= LIMIT) return;
-                var timer = choice(Timer.class, data.getString("timer"), Timer.NONE);
-                int amount = Math.clamp(data.getInt("amount"), timer == Timer.GAME_TIME ? 0 : 1,
+                var timer = choice(Timer.class, data.getStringOr("timer", ""), Timer.NONE);
+                int amount = Math.clamp(data.getIntOr("amount", 0), timer == Timer.GAME_TIME ? 0 : 1,
                     timer == Timer.GAME_TIME ? 23999 : 1000000);
                 var next = new Entry(entry == null ? UUID.randomUUID() : id, entry == null ? owner : entry.owner,
-                    icon(data.getString("icon")), cut(data.getString("title"), 72), cut(data.getString("body"), 240),
-                    timer, amount, choice(Audience.class, data.getString("sound"), Audience.OFF),
-                    choice(Audience.class, data.getString("notice"), Audience.SELF),
-                    choice(Ring.class, data.getString("ring"), Ring.BELL),
-                    entry != null && entry.timer == timer && entry.amount == amount && !data.getBoolean("restart")
+                    icon(data.getStringOr("icon", "")), cut(data.getStringOr("title", ""), 72), cut(data.getStringOr("body", ""), 240),
+                    timer, amount, choice(Audience.class, data.getStringOr("sound", ""), Audience.OFF),
+                    choice(Audience.class, data.getStringOr("notice", ""), Audience.SELF),
+                    choice(Ring.class, data.getStringOr("ring", ""), Ring.BELL),
+                    entry != null && entry.timer == timer && entry.amount == amount && !data.getBooleanOr("restart", false)
                         ? entry.deadline : deadline(timer, amount),
-                    entry != null && entry.timer == timer && entry.amount == amount && entry.armed && !data.getBoolean("restart"),
-                    entry != null && entry.timer == timer && entry.amount == amount && entry.fired && !data.getBoolean("restart"),
+                    entry != null && entry.timer == timer && entry.amount == amount && entry.armed && !data.getBooleanOr("restart", false),
+                    entry != null && entry.timer == timer && entry.amount == amount && entry.fired && !data.getBooleanOr("restart", false),
                     entry == null ? null : entry.anchor);
                 entries.put(next.id, next);
                 if (next.anchor != null) {
-                    var entity = player.serverLevel().getEntity(next.anchor.hit);
+                    var entity = player.level().getEntity(next.anchor.hit);
                     if (entity != null) updateBubble(entity, next);
                 }
             }
@@ -183,7 +184,7 @@ public final class MemoBook extends SavedData {
         setDirty();
         var updated = entries.get(id);
         if (updated != null && updated.anchor != null) {
-            var holder = player.getServer().getPlayerList().getPlayer(updated.owner);
+            var holder = player.level().getServer().getPlayerList().getPlayer(updated.owner);
             if (holder != null && holder != player) show(holder, View.HUD, null, "");
         }
         show(player, View.HUD, null, "");
@@ -194,13 +195,13 @@ public final class MemoBook extends SavedData {
     }
 
     private static String icon(String value) {
-        var key = ResourceLocation.tryParse(value);
+        var key = Identifier.tryParse(value);
         return key != null && BuiltInRegistries.ITEM.containsKey(key) ? key.toString() : "minecraft:paper";
     }
 
     static boolean near(ServerPlayer player, BlockPos pos) {
-        return player.serverLevel().isLoaded(pos)
-            && player.distanceToSqr(pos.getCenter()) <= Math.pow(player.blockInteractionRange() + 1, 2);
+        return player.level().isLoaded(pos)
+            && player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos)) <= Math.pow(player.blockInteractionRange() + 1, 2);
     }
 
     private static boolean nearAnchor(ServerPlayer player, Entry entry) {
@@ -209,7 +210,7 @@ public final class MemoBook extends SavedData {
 
     private static boolean attached(Entry entry, ServerPlayer player, BlockPos pos) {
         return entry.anchor != null && entry.anchor.position.equals(pos)
-            && entry.anchor.dimension.equals(player.level().dimension().location().toString());
+            && entry.anchor.dimension.equals(player.level().dimension().identifier().toString());
     }
 
     boolean openAttached(ServerPlayer player, UUID id) {
@@ -226,21 +227,23 @@ public final class MemoBook extends SavedData {
 
     static UUID marker(net.minecraft.world.entity.Entity entity) {
         var tag = entity.getPersistentData();
-        return tag.hasUUID(MARKER) ? tag.getUUID(MARKER) : null;
+        return tag.read(MARKER, net.minecraft.core.UUIDUtil.CODEC).isPresent() ? tag.read(MARKER, net.minecraft.core.UUIDUtil.CODEC).orElseThrow() : null;
     }
 
     private static Anchor spawn(ServerLevel level, BlockPos pos, Entry entry) {
-        var hit = EntityType.INTERACTION.create(level);
+        var interaction = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(
+            net.minecraft.resources.Identifier.withDefaultNamespace("interaction"));
+        var hit = interaction == null ? null : interaction.create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
         if (hit == null) return null;
         var tag = new CompoundTag();
         tag.putFloat("width", 1.2f);
         tag.putFloat("height", 1.25f);
-        hit.load(tag);
+        hit.load(cn.blockforge.zhizi.persistence.CompoundTags.input(tag, level.registryAccess()));
         hit.setPos(pos.getX() + .5, pos.getY() + 1.1, pos.getZ() + .5);
-        hit.getPersistentData().putUUID(MARKER, entry.id);
+        hit.getPersistentData().store(MARKER, net.minecraft.core.UUIDUtil.CODEC, entry.id);
         updateBubble(hit, entry);
         if (!level.addFreshEntity(hit)) return null;
-        return new Anchor(level.dimension().location().toString(), pos, hit.getUUID());
+        return new Anchor(level.dimension().identifier().toString(), pos, hit.getUUID());
     }
 
     private static void updateBubble(net.minecraft.world.entity.Entity entity, Entry entry) {
@@ -266,8 +269,8 @@ public final class MemoBook extends SavedData {
 
     static Component title(String custom, String icon) {
         if (!custom.isBlank()) return Component.literal(custom);
-        var key = ResourceLocation.tryParse(icon);
-        var item = key == null ? net.minecraft.world.item.Items.PAPER : BuiltInRegistries.ITEM.get(key);
+        var key = Identifier.tryParse(icon);
+        var item = key == null ? net.minecraft.world.item.Items.PAPER : BuiltInRegistries.ITEM.getValue(key);
         return item.getDefaultInstance().getHoverName();
     }
 
@@ -290,7 +293,7 @@ public final class MemoBook extends SavedData {
             var entry = row.getValue();
             if (entry.fired || entry.timer == Timer.NONE) continue;
             var owner = server.getPlayerList().getPlayer(entry.owner);
-            ServerLevel level = entry.anchor == null ? (owner == null ? null : owner.serverLevel())
+            ServerLevel level = entry.anchor == null ? (owner == null ? null : owner.level())
                 : level(server, entry.anchor.dimension);
             if (level == null) continue;
             var pos = entry.anchor == null ? owner.blockPosition() : entry.anchor.position;
@@ -315,17 +318,17 @@ public final class MemoBook extends SavedData {
     }
 
     private static ServerLevel level(MinecraftServer server, String dimension) {
-        var key = ResourceLocation.tryParse(dimension);
+        var key = Identifier.tryParse(dimension);
         return key == null ? null : server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, key));
     }
 
     private static boolean condition(Entry entry, ServerLevel level, BlockPos pos) {
-        long time = Math.floorMod(level.getDayTime(), 24000);
+        long time = Math.floorMod(level.getOverworldClockTime(), 24000);
         return switch (entry.timer) {
             case SUNRISE -> time < 24;
             case SUNSET -> time >= 12000 && time < 12024;
             case GAME_TIME -> Math.floorMod(time - entry.amount, 24000) < 24;
-            case RAIN -> level.isRaining() && level.getBiome(pos).value().getPrecipitationAt(pos)
+            case RAIN -> level.isRaining() && level.getBiome(pos).value().getPrecipitationAt(pos, level.getSeaLevel())
                 == net.minecraft.world.level.biome.Biome.Precipitation.RAIN;
             case STORM -> level.isThundering();
             case CLEAR -> !level.isRaining();
@@ -341,7 +344,9 @@ public final class MemoBook extends SavedData {
         };
         for (var player : server.getPlayerList().getPlayers()) {
             if (receives(entry.sound, player, entry.owner, level, pos)) {
-                player.playNotifySound(sound, SoundSource.PLAYERS, 1f, 1f);
+                player.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(
+                    net.minecraft.core.Holder.direct(sound), SoundSource.PLAYERS, player.getX(), player.getY(), player.getZ(),
+                    1f, 1f, player.getRandom().nextLong()));
             }
             if (receives(entry.notice, player, entry.owner, level, pos))
                 player.sendSystemMessage(Component.translatable("memo.zhizi.alert", title(entry), entry.body));
@@ -352,7 +357,7 @@ public final class MemoBook extends SavedData {
         return switch (scope) {
             case OFF -> false;
             case SELF -> player.getUUID().equals(owner);
-            case NEARBY -> player.serverLevel() == level && player.distanceToSqr(pos.getCenter()) <= 900;
+            case NEARBY -> player.level() == level && player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos)) <= 900;
             case ALL -> true;
         };
     }
@@ -368,7 +373,7 @@ public final class MemoBook extends SavedData {
     }
 
     static Appearance appearance(CompoundTag tag) {
-        return new Appearance(Math.clamp(tag.getInt("opacity"), 10, 100), tag.getInt("color") & 0xffffff);
+        return new Appearance(Math.clamp(tag.getIntOr("opacity", 0), 10, 100), tag.getIntOr("color", 0) & 0xffffff);
     }
 
     static CompoundTag encodeAppearance(Appearance appearance) {
@@ -380,8 +385,8 @@ public final class MemoBook extends SavedData {
 
     static CompoundTag encode(Entry entry) {
         var tag = new CompoundTag();
-        tag.putUUID("id", entry.id);
-        tag.putUUID("owner", entry.owner);
+        tag.store("id", net.minecraft.core.UUIDUtil.CODEC, entry.id);
+        tag.store("owner", net.minecraft.core.UUIDUtil.CODEC, entry.owner);
         tag.putString("icon", entry.icon);
         tag.putString("title", entry.title);
         tag.putString("body", entry.body);
@@ -397,36 +402,35 @@ public final class MemoBook extends SavedData {
             var anchor = new CompoundTag();
             anchor.putString("dimension", entry.anchor.dimension);
             anchor.putLong("pos", entry.anchor.position.asLong());
-            anchor.putUUID("hit", entry.anchor.hit);
+            anchor.store("hit", net.minecraft.core.UUIDUtil.CODEC, entry.anchor.hit);
             tag.put("anchor", anchor);
         }
         return tag;
     }
 
     static Entry decode(CompoundTag tag) {
-        var attached = tag.getCompound("anchor");
-        var anchor = attached.hasUUID("hit") ? new Anchor(attached.getString("dimension"),
-            BlockPos.of(attached.getLong("pos")), attached.getUUID("hit")) : null;
-        return new Entry(tag.getUUID("id"), tag.getUUID("owner"), icon(tag.getString("icon")), tag.getString("title"), tag.getString("body"),
-            choice(Timer.class, tag.getString("timer"), Timer.NONE), tag.getInt("amount"),
-            choice(Audience.class, tag.getString("sound"), Audience.OFF), choice(Audience.class, tag.getString("notice"), Audience.OFF),
-            choice(Ring.class, tag.getString("ring"), Ring.BELL), tag.getLong("deadline"), tag.getBoolean("armed"), tag.getBoolean("fired"), anchor);
+        var attached = tag.getCompoundOrEmpty("anchor");
+        var anchor = attached.read("hit", net.minecraft.core.UUIDUtil.CODEC).isPresent() ? new Anchor(attached.getStringOr("dimension", ""),
+            BlockPos.of(attached.getLongOr("pos", 0L)), attached.read("hit", net.minecraft.core.UUIDUtil.CODEC).orElseThrow()) : null;
+        return new Entry(tag.read("id", net.minecraft.core.UUIDUtil.CODEC).orElseThrow(), tag.read("owner", net.minecraft.core.UUIDUtil.CODEC).orElseThrow(), icon(tag.getStringOr("icon", "")), tag.getStringOr("title", ""), tag.getStringOr("body", ""),
+            choice(Timer.class, tag.getStringOr("timer", ""), Timer.NONE), tag.getIntOr("amount", 0),
+            choice(Audience.class, tag.getStringOr("sound", ""), Audience.OFF), choice(Audience.class, tag.getStringOr("notice", ""), Audience.OFF),
+            choice(Ring.class, tag.getStringOr("ring", ""), Ring.BELL), tag.getLongOr("deadline", 0L), tag.getBooleanOr("armed", false), tag.getBooleanOr("fired", false), anchor);
     }
 
     private static MemoBook load(CompoundTag tag, HolderLookup.Provider registries) {
         var book = new MemoBook();
-        for (var value : tag.getList("entries", Tag.TAG_COMPOUND)) {
+        for (var value : tag.getListOrEmpty("entries")) {
             var entry = decode((CompoundTag) value);
             book.entries.put(entry.id, entry);
         }
-        for (var value : tag.getList("appearances", Tag.TAG_COMPOUND)) {
+        for (var value : tag.getListOrEmpty("appearances")) {
             var appearance = (CompoundTag) value;
-            book.appearances.put(appearance.getUUID("owner"), appearance(appearance));
+            book.appearances.put(appearance.read("owner", net.minecraft.core.UUIDUtil.CODEC).orElseThrow(), appearance(appearance));
         }
         return book;
     }
 
-    @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         var saved = new ListTag();
         entries.values().forEach(entry -> saved.add(encode(entry)));
@@ -434,7 +438,7 @@ public final class MemoBook extends SavedData {
         var preferences = new ListTag();
         appearances.forEach((id, appearance) -> {
             var value = encodeAppearance(appearance);
-            value.putUUID("owner", id);
+            value.store("owner", net.minecraft.core.UUIDUtil.CODEC, id);
             preferences.add(value);
         });
         tag.put("appearances", preferences);

@@ -1,0 +1,8 @@
+{
+  "model": {
+    "type": "ae2:status_indicator",
+    "active": "zhizi:part/logic_integration_panel",
+    "powered": "zhizi:part/logic_integration_panel",
+    "unpowered": "zhizi:part/logic_integration_panel_offline"
+  }
+}

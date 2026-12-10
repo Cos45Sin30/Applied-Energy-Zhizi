@@ -85,7 +85,7 @@ public final class ComputerDeviceBlockEntity extends BlockEntity implements IInW
     public SimpleContainer physicalInventory() { return inventory; }
     public long nodeEpoch() { return nodeEpoch; }
     public long topologyEpoch() { return topologyEpoch; }
-    public String persistentLocation() { return level.dimension().location() + "/" + worldPosition.asLong(); }
+    public String persistentLocation() { return level.dimension().identifier() + "/" + worldPosition.asLong(); }
     public Direction port() { return getBlockState().getValue(ComputerMachineBlock.FACING).getOpposite(); }
     public Set<Direction> exposedSides(){return kind()==ComputerMachineKind.DISPLAY_PANEL?Set.of(port()):EnumSet.allOf(Direction.class);}
     public Optional<IManagedGridNode> managedNode() { return Optional.ofNullable(managed); }
@@ -127,20 +127,20 @@ public final class ComputerDeviceBlockEntity extends BlockEntity implements IInW
         if (reference.isEmpty() || !(level instanceof ServerLevel server) || !kind().isHost()) return;
         var tag = reference.get(); identityBlocked = true;
         try {
-            if (tag.getInt("schema") != 1 || !tag.getUUID("owner").equals(actor.getUUID())
-                    || !tag.getString("machine").equals(kind().id())) return;
+            if (tag.getIntOr("schema", 0) != 1 || !tag.read("owner", net.minecraft.core.UUIDUtil.CODEC).orElseThrow().equals(actor.getUUID())
+                    || !tag.getStringOr("machine", "").equals(kind().id())) return;
             var ref = new cn.blockforge.zhizi.computer.api.ComputerServices.HostReference(
-                    new cn.blockforge.zhizi.computer.api.ComputerTypes.ComputerId(tag.getUUID("computer")),
-                    new cn.blockforge.zhizi.computer.api.ComputerTypes.HostId(tag.getUUID("host")),
-                    GlobalPos.of(server.dimension(), worldPosition), tag.getLong("generation"));
+                    new cn.blockforge.zhizi.computer.api.ComputerTypes.ComputerId(tag.read("computer", net.minecraft.core.UUIDUtil.CODEC).orElseThrow()),
+                    new cn.blockforge.zhizi.computer.api.ComputerTypes.HostId(tag.read("host", net.minecraft.core.UUIDUtil.CODEC).orElseThrow()),
+                    GlobalPos.of(server.dimension(), worldPosition), tag.getLongOr("generation", 0L));
             var result = ComputerWorldService.authority(server).recoverHost(ref,
                     new cn.blockforge.zhizi.computer.api.ComputerTypes.Actor(actor.getUUID()));
             if (result.code() != cn.blockforge.zhizi.computer.api.ComputerTypes.ResultCode.OK) return;
             if (kind().fixedHardware()) {
-                var disk = tag.getCompound("fixedVolume");
-                fixedVolume = new VolumeReference(new cn.blockforge.zhizi.computer.api.ComputerTypes.VolumeId(disk.getUUID("id")),
-                        new cn.blockforge.zhizi.computer.api.ComputerTypes.ProfileId(net.minecraft.resources.ResourceLocation.parse(disk.getString("profile"))),
-                        disk.getLong("generation"));
+                var disk = tag.getCompoundOrEmpty("fixedVolume");
+                fixedVolume = new VolumeReference(new cn.blockforge.zhizi.computer.api.ComputerTypes.VolumeId(disk.read("id", net.minecraft.core.UUIDUtil.CODEC).orElseThrow()),
+                        new cn.blockforge.zhizi.computer.api.ComputerTypes.ProfileId(net.minecraft.resources.Identifier.parse(disk.getStringOr("profile", ""))),
+                        disk.getLongOr("generation", 0L));
             }
         } catch (RuntimeException invalid) { identityBlocked = true; }
         finally { invalidate(true); setChanged(); }
@@ -151,7 +151,7 @@ public final class ComputerDeviceBlockEntity extends BlockEntity implements IInW
         cn.blockforge.zhizi.computer.storage.HostRecoveryReference.attach(stack, computerId, hostId, ownerId,
                 Math.addExact(hostGeneration, 1), fixedVolume());
         var data = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA).copyTag();
-        data.getCompound("zhiziComputerRecovery").putString("machine", kind().id());
+        data.getCompoundOrEmpty("zhiziComputerRecovery").putString("machine", kind().id());
         stack.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(data));
     }
     /** Only the actual block replacement hook calls this, never chunk unload/setRemoved. */
@@ -194,16 +194,16 @@ public final class ComputerDeviceBlockEntity extends BlockEntity implements IInW
             @Override public void onStateChanged(ComputerDeviceBlockEntity host, IGridNode node, State state) { host.invalidate(false); }
         }).setTagName("computerNode").setInWorldNode(true).setFlags(GridFlags.REQUIRE_CHANNEL)
             .setExposedOnSides(exposedSides()).setIdlePowerUsage(1.0);
-        node.loadFromNBT(nodeData);
+        cn.blockforge.zhizi.persistence.CompoundTags.loadNode(node, nodeData);
         if (ownerId != null && level instanceof ServerLevel server)
             node.setOwningPlayerId(IPlayerRegistry.getMapping(server).getPlayerId(ownerId));
         return node;
     }
     private void scheduleCreate() {
-        if (scheduled || managed != null || level == null || level.isClientSide || isRemoved()) return;
+        if (scheduled || managed != null || level == null || level.isClientSide() || isRemoved()) return;
         scheduled = true; int token = generation;
         GridHelper.onFirstTick(this, host -> {
-            if (token != generation || host.isRemoved() || host.level == null || host.level.isClientSide) return;
+            if (token != generation || host.isRemoved() || host.level == null || host.level.isClientSide()) return;
             scheduled = false;
             if (managed == null) { managed = newManagedNode(); managed.create(host.level, host.worldPosition); }
         });
@@ -211,7 +211,7 @@ public final class ComputerDeviceBlockEntity extends BlockEntity implements IInW
     private void destroyNode() {
         generation++; scheduled = false; invalidate(true);
         var old = managed; managed = null;
-        if (old != null) { old.saveToNBT(nodeData); old.destroy(); }
+        if (old != null) { cn.blockforge.zhizi.persistence.CompoundTags.saveNode(old, nodeData); old.destroy(); }
     }
     @Override public void setBlockState(BlockState state) {
         boolean changed = kind()==ComputerMachineKind.DISPLAY_PANEL && getBlockState().hasProperty(ComputerMachineBlock.FACING)
@@ -226,59 +226,74 @@ public final class ComputerDeviceBlockEntity extends BlockEntity implements IInW
     @Override public void setRemoved() { ComputerWorldService.unregister(this); destroyNode(); super.setRemoved(); }
     @Override public void onChunkUnloaded() { ComputerWorldService.unregister(this); destroyNode(); super.onChunkUnloaded(); }
     public void serverTick() { if (!isRemoved() && level instanceof ServerLevel) {scheduleCreate();cn.blockforge.zhizi.visual.DeviceChannelVisual.sync(this, kind() == ComputerMachineKind.DISPLAY_PANEL ? physicallyOnline() : connectedLight());} }
-    @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putUUID("computerInstance", instanceId);
-        if (lastIngestOperation!=null) tag.putUUID("lastIngestOperation",lastIngestOperation);
+    @Override protected void saveAdditional(net.minecraft.world.level.storage.ValueOutput output) {
+        super.saveAdditional(output);
+        var tag = new CompoundTag();
+        saveFields(tag, level.registryAccess());
+        cn.blockforge.zhizi.persistence.CompoundTags.writeFields(output, tag);
+    }
+
+    protected void saveFields(CompoundTag tag, HolderLookup.Provider registries) {
+        tag.store("computerInstance", net.minecraft.core.UUIDUtil.CODEC, instanceId);
+        if (lastIngestOperation!=null) tag.store("lastIngestOperation", net.minecraft.core.UUIDUtil.CODEC, lastIngestOperation);
         if (ingestIntent!=null) {
-            var intent=new CompoundTag(); intent.putInt("schema",1); intent.putUUID("operation",ingestIntent.operation());
+            var intent=new CompoundTag(); intent.putInt("schema",1); intent.store("operation", net.minecraft.core.UUIDUtil.CODEC, ingestIntent.operation());
             intent.putString("item",ingestIntent.item()); intent.putString("fingerprint",ingestIntent.fingerprint()); intent.putString("state",ingestIntent.state());
             tag.put("ingestIntent",intent);
         }
-        if (ownerId != null) tag.putUUID("computerOwner", ownerId);
-        tag.putUUID("computerId", computerId); tag.putUUID("hostId", hostId); tag.putLong("hostGeneration", hostGeneration);
+        if (ownerId != null) tag.store("computerOwner", net.minecraft.core.UUIDUtil.CODEC, ownerId);
+        tag.store("computerId", net.minecraft.core.UUIDUtil.CODEC, computerId); tag.store("hostId", net.minecraft.core.UUIDUtil.CODEC, hostId); tag.putLong("hostGeneration", hostGeneration);
         tag.putBoolean("identityBlocked", identityBlocked);
-        if (selectedComputer != null) tag.putUUID("selectedComputer", selectedComputer);
-        if (selectedHost != null) tag.putUUID("selectedHost", selectedHost);
+        if (selectedComputer != null) tag.store("selectedComputer", net.minecraft.core.UUIDUtil.CODEC, selectedComputer);
+        if (selectedHost != null) tag.store("selectedHost", net.minecraft.core.UUIDUtil.CODEC, selectedHost);
         tag.putLong("selectionRevision", selectionRevision); tag.putLong("hardwareRevision", hardwareRevision);
         if (fixedVolume != null) {
-            var ref = new CompoundTag(); ref.putUUID("id", fixedVolume.volumeId().value());
+            var ref = new CompoundTag(); ref.store("id", net.minecraft.core.UUIDUtil.CODEC, fixedVolume.volumeId().value());
             ref.putString("profile", fixedVolume.profileId().value().toString()); ref.putLong("generation", fixedVolume.generation());
             tag.put("fixedVolume", ref);
         }
-        if (managed != null) managed.saveToNBT(nodeData);
+        if (managed != null) cn.blockforge.zhizi.persistence.CompoundTags.saveNode(managed, nodeData);
         tag.put("computerNodeData", nodeData.copy());
         var items = NonNullList.withSize(inventory.getContainerSize(), ItemStack.EMPTY);
         for (int i = 0; i < items.size(); i++) items.set(i, inventory.getItem(i));
-        var physical = new CompoundTag(); ContainerHelper.saveAllItems(physical, items, registries); tag.put("computerPhysical", physical);
+        var physical = new CompoundTag(); var inventoryOutput = cn.blockforge.zhizi.persistence.CompoundTags.output(registries); net.minecraft.world.ContainerHelper.saveAllItems(inventoryOutput, items); physical.merge(inventoryOutput.buildResult()); tag.put("computerPhysical", physical);
     }
-    @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries); if (managed != null) destroyNode(); loading = true;
-        if (tag.hasUUID("computerInstance")) instanceId = tag.getUUID("computerInstance");
-        lastIngestOperation=tag.hasUUID("lastIngestOperation")?tag.getUUID("lastIngestOperation"):null; ingestIntent=null;
-        if (tag.contains("ingestIntent",10)) try {
-            var intent=tag.getCompound("ingestIntent");
-            if (intent.getInt("schema")!=1) throw new IllegalArgumentException("ingest schema");
-            ingestIntent=new IngestIntent(intent.getUUID("operation"),intent.getString("item"),intent.getString("fingerprint"),intent.getString("state"));
+    @Override protected void loadAdditional(net.minecraft.world.level.storage.ValueInput input) {
+        super.loadAdditional(input);
+        loadFields(cn.blockforge.zhizi.persistence.CompoundTags.readFields(input), input.lookup());
+    }
+
+    protected void loadFields(CompoundTag tag, HolderLookup.Provider registries) {
+        if (managed != null) destroyNode(); loading = true;
+        if (tag.read("computerInstance", net.minecraft.core.UUIDUtil.CODEC).isPresent()) instanceId = tag.read("computerInstance", net.minecraft.core.UUIDUtil.CODEC).orElseThrow();
+        lastIngestOperation=tag.read("lastIngestOperation", net.minecraft.core.UUIDUtil.CODEC).isPresent()?tag.read("lastIngestOperation", net.minecraft.core.UUIDUtil.CODEC).orElseThrow():null; ingestIntent=null;
+        if (cn.blockforge.zhizi.persistence.CompoundTags.contains(tag, "ingestIntent", 10)) try {
+            var intent=tag.getCompoundOrEmpty("ingestIntent");
+            if (intent.getIntOr("schema", 0)!=1) throw new IllegalArgumentException("ingest schema");
+            ingestIntent=new IngestIntent(intent.read("operation", net.minecraft.core.UUIDUtil.CODEC).orElseThrow(),intent.getStringOr("item", ""),intent.getStringOr("fingerprint", ""),intent.getStringOr("state", ""));
         } catch (RuntimeException invalid) { identityBlocked=true; }
-        ownerId = tag.hasUUID("computerOwner") ? tag.getUUID("computerOwner") : null;
-        if (tag.hasUUID("computerId")) computerId = tag.getUUID("computerId");
-        if (tag.hasUUID("hostId")) hostId = tag.getUUID("hostId");
-        hostGeneration = Math.max(0, tag.getLong("hostGeneration")); identityBlocked = tag.getBoolean("identityBlocked");
-        selectedComputer = tag.hasUUID("selectedComputer") ? tag.getUUID("selectedComputer") : null;
-        selectedHost = tag.hasUUID("selectedHost") ? tag.getUUID("selectedHost") : null;
-        selectionRevision = Math.max(0, tag.getLong("selectionRevision")); hardwareRevision = Math.max(0, tag.getLong("hardwareRevision"));
+        ownerId = tag.read("computerOwner", net.minecraft.core.UUIDUtil.CODEC).isPresent() ? tag.read("computerOwner", net.minecraft.core.UUIDUtil.CODEC).orElseThrow() : null;
+        if (tag.read("computerId", net.minecraft.core.UUIDUtil.CODEC).isPresent()) computerId = tag.read("computerId", net.minecraft.core.UUIDUtil.CODEC).orElseThrow();
+        if (tag.read("hostId", net.minecraft.core.UUIDUtil.CODEC).isPresent()) hostId = tag.read("hostId", net.minecraft.core.UUIDUtil.CODEC).orElseThrow();
+        hostGeneration = Math.max(0, tag.getLongOr("hostGeneration", 0L)); identityBlocked = tag.getBooleanOr("identityBlocked", false);
+        selectedComputer = tag.read("selectedComputer", net.minecraft.core.UUIDUtil.CODEC).isPresent() ? tag.read("selectedComputer", net.minecraft.core.UUIDUtil.CODEC).orElseThrow() : null;
+        selectedHost = tag.read("selectedHost", net.minecraft.core.UUIDUtil.CODEC).isPresent() ? tag.read("selectedHost", net.minecraft.core.UUIDUtil.CODEC).orElseThrow() : null;
+        selectionRevision = Math.max(0, tag.getLongOr("selectionRevision", 0L)); hardwareRevision = Math.max(0, tag.getLongOr("hardwareRevision", 0L));
         fixedVolume = null;
-        var ref = tag.getCompound("fixedVolume");
-        if (ref.hasUUID("id")) try {
-            fixedVolume = new VolumeReference(new cn.blockforge.zhizi.computer.api.ComputerTypes.VolumeId(ref.getUUID("id")),
-                    new cn.blockforge.zhizi.computer.api.ComputerTypes.ProfileId(net.minecraft.resources.ResourceLocation.parse(ref.getString("profile"))),
-                    ref.getLong("generation"));
+        var ref = tag.getCompoundOrEmpty("fixedVolume");
+        if (ref.read("id", net.minecraft.core.UUIDUtil.CODEC).isPresent()) try {
+            fixedVolume = new VolumeReference(new cn.blockforge.zhizi.computer.api.ComputerTypes.VolumeId(ref.read("id", net.minecraft.core.UUIDUtil.CODEC).orElseThrow()),
+                    new cn.blockforge.zhizi.computer.api.ComputerTypes.ProfileId(net.minecraft.resources.Identifier.parse(ref.getStringOr("profile", ""))),
+                    ref.getLongOr("generation", 0L));
         } catch (RuntimeException invalid) { identityBlocked = true; }
-        nodeData = tag.getCompound("computerNodeData").copy();
+        nodeData = tag.getCompoundOrEmpty("computerNodeData").copy();
         var items = NonNullList.withSize(inventory.getContainerSize(), ItemStack.EMPTY);
-        ContainerHelper.loadAllItems(tag.getCompound("computerPhysical"), items, registries);
+        net.minecraft.world.ContainerHelper.loadAllItems(cn.blockforge.zhizi.persistence.CompoundTags.input(tag.getCompoundOrEmpty("computerPhysical"), registries), items);
         for (int i = 0; i < items.size(); i++) inventory.setItem(i, items.get(i));
         loading = false; invalidate(true);
+    }
+    @Override public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (level instanceof net.minecraft.server.level.ServerLevel) reliableRemoval();
+        super.preRemoveSideEffects(pos, state);
     }
 }

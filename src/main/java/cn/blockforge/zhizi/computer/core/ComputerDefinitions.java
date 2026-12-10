@@ -7,12 +7,12 @@ import cn.blockforge.zhizi.computer.runtime.ComputerWorldService;
 import com.google.gson.*;
 import java.io.Reader;
 import java.util.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.*;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 
 /** Atomic definition source shared by every level authority. C2 may replace the whole typed snapshot. */
 @EventBusSubscriber(modid = "zhizi")
@@ -43,7 +43,7 @@ public final class ComputerDefinitions {
         }
         current = next; ComputerWorldService.publishDefinitions(next);
     }
-    @SubscribeEvent public static void reload(AddReloadListenerEvent event) { event.addListener(new HardwareReload()); }
+    @SubscribeEvent public static void reload(AddServerReloadListenersEvent event) { event.addListener(Identifier.parse("zhizi:computer_definitions"), new HardwareReload()); }
     private record Candidate(Map<ProfileId, HardwareProfile> profiles, boolean valid, List<String> diagnostics,
             ComputerContentLoader.Content content) {}
     private static final class HardwareReload extends SimplePreparableReloadListener<Candidate> {
@@ -56,13 +56,13 @@ public final class ComputerDefinitions {
                 if (root.get("schema").getAsInt() != 1) throw new IllegalArgumentException("hardware schema");
                 var array = root.getAsJsonArray("profiles"); if (array.size() > 128) throw new IllegalArgumentException("hardware profile bound");
                 for (var element : array) {
-                    var p = element.getAsJsonObject(); var id = new ProfileId(ResourceLocation.parse(p.get("id").getAsString()));
-                    var features = new HashSet<ResourceLocation>();
-                    for (var feature : p.getAsJsonArray("features")) features.add(ResourceLocation.parse(feature.getAsString()));
+                    var p = element.getAsJsonObject(); var id = new ProfileId(Identifier.parse(p.get("id").getAsString()));
+                    var features = new HashSet<Identifier>();
+                    for (var feature : p.getAsJsonArray("features")) features.add(Identifier.parse(feature.getAsString()));
                     var value = new HardwareProfile(id, HardwareProfile.Kind.valueOf(p.get("kind").getAsString()),
                             HardwareProfile.Stage.valueOf(p.get("stage").getAsString()), p.get("inferenceCompute").getAsInt(),
                             p.get("maxDataTypes").getAsInt(), p.get("memoryRU").getAsInt(), features, p.get("scoreLimit").getAsInt(),
-                            ResourceLocation.parse(p.get("appearance").getAsString()));
+                            Identifier.parse(p.get("appearance").getAsString()));
                     if (value.inferenceCompute() > 1_000_000 || value.maxDataTypes() > ComputerStore.MAX_TYPES
                             || value.memoryRU() > 1_000_000 || value.scoreLimit() > 16384 || features.size() > 32
                             || value.kind() != HardwareProfile.Kind.CPU && value.inferenceCompute() != 0

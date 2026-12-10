@@ -8,8 +8,8 @@ import java.util.Collections;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.neoforge.client.gui.widget.ScrollPanel;
 import org.spongepowered.asm.mixin.Mixin;
@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(targets = "net.neoforged.neoforge.client.gui.ModListScreen$InfoPanel", remap = false)
 abstract class ModInfoPanelMixin extends ScrollPanel {
-    @Unique private static final ResourceLocation ZHIZI_FEEDBACK_QR = ResourceLocation.fromNamespaceAndPath(
+    @Unique private static final Identifier ZHIZI_FEEDBACK_QR = Identifier.fromNamespaceAndPath(
         Zhizi.MODID, "textures/gui/qq_feedback.png");
     @Unique private static final FormattedCharSequence ZHIZI_QR_LINE = sink -> true;
 
@@ -44,13 +44,13 @@ abstract class ModInfoPanelMixin extends ScrollPanel {
     }
 
     @WrapOperation(method = "drawPanel", at = @At(value = "INVOKE", remap = true,
-        target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;III)I"))
-    private int zhizi$drawQr(GuiGraphics graphics, Font font, FormattedCharSequence line, int x, int y, int color,
+        target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;III)I"))
+    private int zhizi$drawQr(GuiGraphicsExtractor graphics, Font font, FormattedCharSequence line, int x, int y, int color,
                              Operation<Integer> drawString) {
         if (line != ZHIZI_QR_LINE) return drawString.call(graphics, font, line, x, y, color);
         int size = zhizi$qrSize();
         // Sample the square code and its white border from the original attachment.
-        graphics.blit(ZHIZI_FEEDBACK_QR, x, y + 2, size, size, 29, 0, 180, 180, 238, 244);
+        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, ZHIZI_FEEDBACK_QR, x, y + 2, size, size, 29, 0, 180, 180, 238, 244);
         return x + size;
     }
 

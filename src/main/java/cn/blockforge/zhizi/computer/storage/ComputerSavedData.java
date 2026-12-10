@@ -17,7 +17,8 @@ public final class ComputerSavedData extends SavedData {
     public static final int SCHEMA = 1, MAX_JSON = 64 * 1024 * 1024;
     public static final int MAX_JOB_BYTES = 8 * 1024 * 1024, MAX_DOCUMENT_BYTES = 8 * 1024 * 1024;
     private static final Gson JSON = new Gson();
-    private static final Factory<ComputerSavedData> FACTORY = new Factory<>(ComputerSavedData::new, ComputerSavedData::load, null);
+    private static final net.minecraft.world.level.saveddata.SavedDataType<ComputerSavedData> DATA_TYPE =
+        cn.blockforge.zhizi.persistence.SavedDataCodec.create("zhizi_computers", ComputerSavedData::new, ComputerSavedData::load, ComputerSavedData::save);
     private CompoundTag preserved = new CompoundTag();
     private boolean writable = true;
     private ComputerStore store = new ComputerStore(this::setDirty);
@@ -28,7 +29,7 @@ public final class ComputerSavedData extends SavedData {
     }
     private record JobEnvelope(int schema, java.util.List<cn.blockforge.zhizi.computer.core.ComputerJobStore.Job> jobs) {}
     public static ComputerSavedData get(ServerLevel level) {
-        return level.getServer().overworld().getDataStorage().computeIfAbsent(FACTORY, "zhizi_computers");
+        return level.getServer().overworld().getDataStorage().computeIfAbsent(DATA_TYPE);
     }
     /** Schema 1 historically used TAG_String. All new saves use TAG_Byte_Array to avoid writeUTF's 65535-byte limit. */
     private static String readJson(CompoundTag tag, String key, int maximumBytes, boolean optional) {
@@ -36,8 +37,8 @@ public final class ComputerSavedData extends SavedData {
             if (optional) return null;
             throw new IllegalArgumentException("missing computer field " + key);
         }
-        if (tag.contains(key, 7)) {
-            byte[] encoded = tag.getByteArray(key);
+        if (cn.blockforge.zhizi.persistence.CompoundTags.contains(tag, key, 7)) {
+            byte[] encoded = tag.getByteArray(key).orElseGet(() -> new byte[0]);
             if (encoded.length > maximumBytes) throw new IllegalArgumentException(key + " UTF-8 byte bound");
             try {
                 return StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
@@ -46,8 +47,8 @@ public final class ComputerSavedData extends SavedData {
                 throw new IllegalArgumentException(key + " malformed UTF-8", invalid);
             }
         }
-        if (tag.contains(key, 8)) {
-            String legacy = tag.getString(key);
+        if (cn.blockforge.zhizi.persistence.CompoundTags.contains(tag, key, 8)) {
+            String legacy = tag.getStringOr(key, "");
             // Every valid UTF-8 scalar occupies at least as many bytes as UTF-16 code units.
             if (legacy.length() > maximumBytes) throw new IllegalArgumentException(key + " legacy character bound");
             encodeJson(legacy, key, maximumBytes); // Also checks actual bytes and rejects malformed surrogate input.
@@ -70,7 +71,7 @@ public final class ComputerSavedData extends SavedData {
         var result = new ComputerSavedData(); result.preserved = tag.copy();
         if (tag.isEmpty()) return result;
         result.writable = false;
-        if (tag.getInt("schema") != SCHEMA) return result;
+        if (tag.getIntOr("schema", 0) != SCHEMA) return result;
         try {
             String state = readJson(tag, "state", MAX_JSON, false);
             String jobJson = readJson(tag, "inferenceJobs", MAX_JOB_BYTES, true);
@@ -98,7 +99,7 @@ public final class ComputerSavedData extends SavedData {
         if (!writable) throw new IllegalStateException("unsupported computer saved schema"); return jobs;
     }
     public CompoundTag preservedSnapshot() { return preserved.copy(); }
-    @Override public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         if (!writable) return tag.merge(preserved.copy());
         // Encode/validate all three fields before changing the destination tag. Limits are encoded bytes, not String.length().
         byte[] state = encodeJson(JSON.toJson(store.snapshot()), "state", MAX_JSON);

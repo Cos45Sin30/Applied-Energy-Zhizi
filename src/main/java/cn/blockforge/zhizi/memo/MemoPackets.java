@@ -17,14 +17,14 @@ public final class MemoPackets {
     public static void receiveWith(java.util.function.Consumer<CompoundTag> receiver) { client = receiver; }
 
     public record State(CompoundTag data) implements CustomPacketPayload {
-        public static final Type<State> TYPE = new Type<>(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zhizi.MODID, "memo_state"));
+        public static final Type<State> TYPE = new Type<>(net.minecraft.resources.Identifier.fromNamespaceAndPath(Zhizi.MODID, "memo_state"));
         static final StreamCodec<RegistryFriendlyByteBuf, State> CODEC =
             StreamCodec.composite(ByteBufCodecs.COMPOUND_TAG, State::data, State::new);
         public Type<State> type() { return TYPE; }
     }
 
     public record Edit(CompoundTag data) implements CustomPacketPayload {
-        public static final Type<Edit> TYPE = new Type<>(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Zhizi.MODID, "memo_edit"));
+        public static final Type<Edit> TYPE = new Type<>(net.minecraft.resources.Identifier.fromNamespaceAndPath(Zhizi.MODID, "memo_edit"));
         static final StreamCodec<RegistryFriendlyByteBuf, Edit> CODEC =
             StreamCodec.composite(ByteBufCodecs.COMPOUND_TAG, Edit::data, Edit::new);
         public Type<Edit> type() { return TYPE; }
@@ -36,7 +36,7 @@ public final class MemoPackets {
             context.enqueueWork(() -> client.accept(message.data())));
         registrar.playToServer(Edit.TYPE, Edit.CODEC, (message, context) -> context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer player)
-                MemoBook.get(player.getServer()).edit(player, message.data());
+                MemoBook.get(player.level().getServer()).edit(player, message.data());
         }));
     }
 }

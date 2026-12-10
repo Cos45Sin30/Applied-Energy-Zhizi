@@ -6,6 +6,7 @@ import cn.blockforge.zhizi.ae.*;
 import cn.blockforge.zhizi.block.ZhiziDeviceBlock;
 import cn.blockforge.zhizi.config.ExecutionLimits;
 import cn.blockforge.zhizi.registry.ZhiziRegistries;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -46,11 +47,12 @@ public final class DispatcherBlockEntity extends ZhiziDeviceBlockEntity implemen
     @Override public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket(){
         return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
-    @Override public void handleUpdateTag(CompoundTag tag,HolderLookup.Provider registries){
-        if(tag.contains("visualRevision"))visual.accept(tag.getLong("visualRevision"),tag.getInt("visualMode"),tag.getLong("visualTime"),tag.getDouble("visualFrom"),tag.getDouble("visualTo"));
+    @Override public void handleUpdateTag(net.minecraft.world.level.storage.ValueInput input){
+        var tag = cn.blockforge.zhizi.persistence.CompoundTags.readFields(input);
+        if(tag.contains("visualRevision"))visual.accept(tag.getLongOr("visualRevision", 0L),tag.getIntOr("visualMode", 0),tag.getLongOr("visualTime", 0L),tag.getDoubleOr("visualFrom", 0.0),tag.getDoubleOr("visualTo", 0.0));
     }
-    @Override public void onDataPacket(net.minecraft.network.Connection connection,net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket packet,HolderLookup.Provider registries){
-        handleUpdateTag(packet.getTag(),registries);
+    @Override public void onDataPacket(net.minecraft.network.Connection connection, net.minecraft.world.level.storage.ValueInput input){
+        handleUpdateTag(input);
     }
     public DispatcherBlockEntity(BlockPos pos,BlockState state) { super(ZhiziRegistries.DISPATCHER_BE.get(),pos,state); }
     private boolean pendingProgramSave;
@@ -99,7 +101,9 @@ public final class DispatcherBlockEntity extends ZhiziDeviceBlockEntity implemen
         if (java.util.Objects.equals(cell, breakUpgradeCell) && actor.equals(breakUpgradeOwner)) return true;
         for (int slot = 0; slot < 3; slot++) {
             var returned = breakUpgrades.removeItemNoUpdate(slot);
-            if (!returned.isEmpty() && !player.getInventory().add(returned)) player.drop(returned, false);
+            if (!returned.isEmpty() && !player.getInventory().add(returned)) {
+                net.minecraft.world.Containers.dropItemStack(player.level(), player.getX(), player.getY(), player.getZ(), returned);
+            }
         }
         breakUpgradeCell = cell;
         breakUpgradeOwner = cell == null ? null : actor;
@@ -401,7 +405,37 @@ public final class DispatcherBlockEntity extends ZhiziDeviceBlockEntity implemen
     private static final int MAX_FE_PER_TICK = 1000;
     private long feTick = Long.MIN_VALUE;
     private int extractedFe;
-    private final java.util.Map<Direction, net.neoforged.neoforge.energy.IEnergyStorage> feOutputs = new java.util.EnumMap<>(Direction.class);
+    private int reservedFe;
+    private IGrid reservedGrid;
+    private final Map<Direction, net.neoforged.neoforge.transfer.energy.EnergyHandler> feOutputs =
+        new java.util.EnumMap<>(Direction.class);
+    private final net.neoforged.neoforge.transfer.transaction.SnapshotJournal<Integer> energyJournal =
+        new net.neoforged.neoforge.transfer.transaction.SnapshotJournal<>() {
+            @Override protected Integer createSnapshot() { return reservedFe; }
+
+            @Override protected void revertToSnapshot(Integer snapshot) {
+                reservedFe = snapshot;
+                if (reservedFe == 0) reservedGrid = null;
+            }
+
+            @Override protected void onRootCommit(Integer snapshot) {
+                var grid = reservedGrid;
+                int amount = reservedFe - snapshot;
+                reservedFe = snapshot;
+                if (reservedFe == 0) reservedGrid = null;
+                if (grid != null && amount > 0) {
+                    extractedFe += extractGridPower(grid, amount, appeng.api.config.Actionable.MODULATE);
+                }
+            }
+        };
+
+    private static int extractGridPower(IGrid grid, int amount, appeng.api.config.Actionable mode) {
+        var ae = appeng.api.config.PowerUnit.AE;
+        var fe = appeng.api.config.PowerUnit.FE;
+        double extracted = grid.getEnergyService().extractAEPower(fe.convertTo(ae, amount), mode,
+            appeng.api.config.PowerMultiplier.ONE);
+        return Math.clamp((int)ae.convertTo(fe, extracted), 0, amount);
+    }
 
     private Optional<IGrid> energyOutputGrid(Direction side) {
         if (side == null || !(level instanceof ServerLevel server) || !server.getServer().isSameThread()
@@ -413,42 +447,45 @@ public final class DispatcherBlockEntity extends ZhiziDeviceBlockEntity implemen
         return Optional.of(grid);
     }
 
-    public net.neoforged.neoforge.energy.IEnergyStorage energyOutput(Direction side) {
+    public net.neoforged.neoforge.transfer.energy.EnergyHandler energyOutput(Direction side) {
         if (side == null) return null;
-        return feOutputs.computeIfAbsent(side, face -> new net.neoforged.neoforge.energy.IEnergyStorage() {
-            @Override public int receiveEnergy(int requested, boolean simulate) { return 0; }
-            @Override public int extractEnergy(int requested, boolean simulate) {
+        return feOutputs.computeIfAbsent(side, face -> new net.neoforged.neoforge.transfer.energy.EnergyHandler() {
+            @Override
+            public int insert(int requested, net.neoforged.neoforge.transfer.transaction.TransactionContext transaction) {
+                return 0;
+            }
+
+            @Override
+            public int extract(int requested, net.neoforged.neoforge.transfer.transaction.TransactionContext transaction) {
                 var grid = energyOutputGrid(face).orElse(null);
-                if (grid == null || requested <= 0) return 0;
+                if (grid == null || requested <= 0 || reservedGrid != null && reservedGrid != grid) return 0;
                 long tick = level.getGameTime();
                 if (tick != feTick) {
                     feTick = tick;
                     extractedFe = 0;
                 }
-                int limit = Math.min(requested, MAX_FE_PER_TICK - extractedFe);
+                int limit = Math.min(requested, MAX_FE_PER_TICK - extractedFe - reservedFe);
                 if (limit <= 0) return 0;
-                var energy = grid.getEnergyService();
-                var ae = appeng.api.config.PowerUnit.AE;
-                var fe = appeng.api.config.PowerUnit.FE;
-                int available = Math.min(limit, (int) ae.convertTo(fe, energy.extractAEPower(fe.convertTo(ae, limit),
-                    appeng.api.config.Actionable.SIMULATE, appeng.api.config.PowerMultiplier.ONE)));
-                if (simulate || available <= 0) return available;
-                int actual = Math.min(available, (int) ae.convertTo(fe, energy.extractAEPower(fe.convertTo(ae, available),
-                    appeng.api.config.Actionable.MODULATE, appeng.api.config.PowerMultiplier.ONE)));
-                extractedFe += actual;
-                return actual;
+                int available = Math.max(0,
+                    extractGridPower(grid, limit + reservedFe, appeng.api.config.Actionable.SIMULATE) - reservedFe);
+                if (available > 0) {
+                    energyJournal.updateSnapshots(transaction);
+                    reservedGrid = grid;
+                    reservedFe += available;
+                }
+                return available;
             }
-            @Override public int getEnergyStored() { return stored(false); }
-            @Override public int getMaxEnergyStored() { return stored(true); }
-            private int stored(boolean capacity) {
+
+            @Override public long getAmountAsLong() { return stored(false); }
+            @Override public long getCapacityAsLong() { return stored(true); }
+
+            private long stored(boolean capacity) {
                 return energyOutputGrid(face).map(grid -> {
                     var energy = grid.getEnergyService();
-                    return (int) appeng.api.config.PowerUnit.AE.convertTo(appeng.api.config.PowerUnit.FE,
-                        capacity ? energy.getMaxStoredPower() : energy.getStoredPower());
-                }).orElse(0);
+                    return (long)appeng.api.config.PowerUnit.AE.convertTo(appeng.api.config.PowerUnit.FE,
+                        capacity ? energy.getMaxStoredPower() : energy.getStoredPower()) - (capacity ? 0 : reservedFe);
+                }).map(amount -> Math.max(0L, amount)).orElse(0L);
             }
-            @Override public boolean canExtract() { return energyOutputGrid(face).isPresent(); }
-            @Override public boolean canReceive() { return false; }
         });
     }
 
@@ -460,18 +497,21 @@ public final class DispatcherBlockEntity extends ZhiziDeviceBlockEntity implemen
             var side = sides[(start + i) % sides.length];
             var target = worldPosition.relative(side);
             if (!server.isLoaded(target) || server.getBlockState(target).isAir()) continue;
-            var receiver = server.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK,
+            var receiver = server.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Energy.BLOCK,
                 target, side.getOpposite());
-            if (receiver == null || !receiver.canReceive()) continue;
-            var grid = energyOutputGrid(side).orElse(null);
-            if (grid == null) continue;
+            if (receiver == null || energyOutputGrid(side).isEmpty()) continue;
             var output = energyOutput(side);
-            int amount = receiver.receiveEnergy(output.extractEnergy(MAX_FE_PER_TICK, true), true);
-            int sent = output.extractEnergy(amount, false);
-            if (sent <= 0) continue;
-            int received = Math.clamp(receiver.receiveEnergy(sent, false), 0, sent);
-            if (received < sent) grid.getEnergyService().injectPower(
-                appeng.api.config.PowerUnit.FE.convertTo(appeng.api.config.PowerUnit.AE, sent - received), appeng.api.config.Actionable.MODULATE);
+            int available;
+            try (var probe = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                available = output.extract(MAX_FE_PER_TICK, probe);
+            }
+            if (available <= 0) continue;
+            try (var transfer = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                int accepted = receiver.insert(available, transfer);
+                if (accepted > 0 && accepted <= available && output.extract(accepted, transfer) == accepted) {
+                    transfer.commit();
+                }
+            }
         }
     }
 
@@ -567,7 +607,7 @@ public final class DispatcherBlockEntity extends ZhiziDeviceBlockEntity implemen
             var membership=cn.blockforge.zhizi.membership.ZhiziMembershipSavedData.get(server);
             var identity=membership.writable()?membership.core().record(dispatcherId).orElse(null):null;
             if(identity==null || !identity.instanceId().equals(instanceId())
-                || !identity.dimension().equals(server.dimension().location().toString())
+                || !identity.dimension().equals(server.dimension().identifier().toString())
                 || identity.x()!=worldPosition.getX() || identity.y()!=worldPosition.getY() || identity.z()!=worldPosition.getZ())return;
             if(ledgerId!=null)AEPowerLedger.get(server).seal(ledgerId,this);
             var recovery=cn.blockforge.zhizi.transfer.RecoverySavedData.get(server);
@@ -575,11 +615,11 @@ public final class DispatcherBlockEntity extends ZhiziDeviceBlockEntity implemen
                 recovery.core().seal(resourceLedgerId,dispatcherId,instanceId());
         }
     }
-    @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider registries) {
-        super.saveAdditional(tag,registries);facePorts.save(tag);tag.putUUID("dispatcherId",dispatcherId);tag.putUUID("subnetId",subnetId);
-        if(ledgerId!=null)tag.putUUID("aePowerLedgerId",ledgerId);
-        if(resourceLedgerId!=null)tag.putUUID("resourceLedgerId",resourceLedgerId);
-        if(recoveryRecordId!=null)tag.putUUID("recoveryRecordId",recoveryRecordId);
+    @Override protected void saveFields(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveFields(tag, registries);facePorts.save(tag);tag.store("dispatcherId", net.minecraft.core.UUIDUtil.CODEC, dispatcherId);tag.store("subnetId", net.minecraft.core.UUIDUtil.CODEC, subnetId);
+        if(ledgerId!=null)tag.store("aePowerLedgerId", net.minecraft.core.UUIDUtil.CODEC, ledgerId);
+        if(resourceLedgerId!=null)tag.store("resourceLedgerId", net.minecraft.core.UUIDUtil.CODEC, resourceLedgerId);
+        if(recoveryRecordId!=null)tag.store("recoveryRecordId", net.minecraft.core.UUIDUtil.CODEC, recoveryRecordId);
         tag.putBoolean("legacyProgramming", legacyProgramming);
         var cards = new net.minecraft.nbt.ListTag();
         for (int index = 0; index < dispatchCards.getContainerSize(); index++) {
@@ -587,12 +627,12 @@ public final class DispatcherBlockEntity extends ZhiziDeviceBlockEntity implemen
             if (item.isEmpty()) continue;
             var entry = new CompoundTag();
             entry.putInt("slot", index);
-            entry.put("item", item.save(registries));
+            entry.put("item", cn.blockforge.zhizi.persistence.CompoundTags.saveItem(item, registries));
             cards.add(entry);
         }
         tag.put("dispatchCards", cards);
         var labels = new net.minecraft.nbt.ListTag();
-        if (!sfmImportedChannels.isEmpty()) tag.putIntArray("sfmImportedChannels", new java.util.ArrayList<>(sfmImportedChannels));
+        if (!sfmImportedChannels.isEmpty()) tag.putIntArray("sfmImportedChannels", sfmImportedChannels.stream().mapToInt(Integer::intValue).toArray());
         if (!sfmPositions.isEmpty()) {
             var coordinates = new CompoundTag();
             sfmPositions.forEach((label, points) -> coordinates.putLongArray(label, points.stream().mapToLong(Long::longValue).toArray()));
@@ -604,15 +644,15 @@ public final class DispatcherBlockEntity extends ZhiziDeviceBlockEntity implemen
             var lines = new net.minecraft.nbt.ListTag();
             sfmDraftScript.forEach(line -> lines.add(net.minecraft.nbt.StringTag.valueOf(line)));
             tag.put("sfmDraft", lines);
-            tag.putIntArray("sfmDraftChannels", sfmDraftChannels);
+            tag.putIntArray("sfmDraftChannels", sfmDraftChannels.stream().mapToInt(Integer::intValue).toArray());
         }
         if (breakUpgradeCell != null) {
             var upgrade = new CompoundTag();
             upgrade.putInt("channel", breakUpgradeCell.channel());
-            upgrade.putUUID("endpoint", breakUpgradeCell.endpointId());
-            if (breakUpgradeOwner != null) upgrade.putUUID("owner", breakUpgradeOwner);
+            upgrade.store("endpoint", net.minecraft.core.UUIDUtil.CODEC, breakUpgradeCell.endpointId());
+            if (breakUpgradeOwner != null) upgrade.store("owner", net.minecraft.core.UUIDUtil.CODEC, breakUpgradeOwner);
             upgrade.putString("face", breakUpgradeCell.face());
-            net.minecraft.world.ContainerHelper.saveAllItems(upgrade, copyBreakUpgrades(), registries);
+            var inventoryOutput = cn.blockforge.zhizi.persistence.CompoundTags.output(registries); net.minecraft.world.ContainerHelper.saveAllItems(inventoryOutput, copyBreakUpgrades()); upgrade.merge(inventoryOutput.buildResult());
             tag.put("breakUpgrades", upgrade);
         }
         var program=programs();tag.putByteArray("programRaw",program.raw());tag.putLong("programRevision",program.revision());tag.putBoolean("programEnabled",program.enabled());
@@ -623,75 +663,75 @@ public final class DispatcherBlockEntity extends ZhiziDeviceBlockEntity implemen
         return items;
     }
 
-    @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider registries) {
+    @Override protected void loadFields(CompoundTag tag, HolderLookup.Provider registries) {
         closeRuntime();
-        super.loadAdditional(tag,registries);facePorts.load(tag);
-        if(tag.hasUUID("dispatcherId"))dispatcherId=tag.getUUID("dispatcherId");
-        if(tag.hasUUID("subnetId"))subnetId=tag.getUUID("subnetId");
-        ledgerId=tag.hasUUID("aePowerLedgerId")?tag.getUUID("aePowerLedgerId"):null;
-        resourceLedgerId=tag.hasUUID("resourceLedgerId")?tag.getUUID("resourceLedgerId"):null;
-        recoveryRecordId=tag.hasUUID("recoveryRecordId")?tag.getUUID("recoveryRecordId"):null;
+        super.loadFields(tag, registries);facePorts.load(tag);
+        if(tag.read("dispatcherId", net.minecraft.core.UUIDUtil.CODEC).isPresent())dispatcherId=tag.read("dispatcherId", net.minecraft.core.UUIDUtil.CODEC).orElseThrow();
+        if(tag.read("subnetId", net.minecraft.core.UUIDUtil.CODEC).isPresent())subnetId=tag.read("subnetId", net.minecraft.core.UUIDUtil.CODEC).orElseThrow();
+        ledgerId=tag.read("aePowerLedgerId", net.minecraft.core.UUIDUtil.CODEC).isPresent()?tag.read("aePowerLedgerId", net.minecraft.core.UUIDUtil.CODEC).orElseThrow():null;
+        resourceLedgerId=tag.read("resourceLedgerId", net.minecraft.core.UUIDUtil.CODEC).isPresent()?tag.read("resourceLedgerId", net.minecraft.core.UUIDUtil.CODEC).orElseThrow():null;
+        recoveryRecordId=tag.read("recoveryRecordId", net.minecraft.core.UUIDUtil.CODEC).isPresent()?tag.read("recoveryRecordId", net.minecraft.core.UUIDUtil.CODEC).orElseThrow():null;
         programRepository=new cn.blockforge.zhizi.logic.ProgramRepository(dispatcherId,new DispatcherProgramCodec(new cn.blockforge.zhizi.logic.JsonProgramCodec()),this::canEditProgram,this::programPublished);
-        var scriptLines = tag.getList("sfmDraft", net.minecraft.nbt.Tag.TAG_STRING);
+        var scriptLines = tag.getListOrEmpty("sfmDraft");
         var draft = new java.util.ArrayList<String>();
         for (int i = 0; i < Math.min(scriptLines.size(), 100); i++) {
-            String line = scriptLines.getString(i);
+            String line = scriptLines.getStringOr(i, "");
             if (line.length() > 512) break;
             draft.add(line);
         }
         sfmDraftScript = java.util.List.copyOf(draft);
-        sfmDraftChannels = java.util.Arrays.stream(tag.getIntArray("sfmDraftChannels"))
+        sfmDraftChannels = java.util.Arrays.stream(tag.getIntArray("sfmDraftChannels").orElseGet(() -> new int[0]))
             .limit(100).boxed().toList();
         sfmImportedChannels.clear();
-        var recordedChannels = tag.contains("sfmImportedChannels", net.minecraft.nbt.Tag.TAG_INT_ARRAY)
-            ? java.util.Arrays.stream(tag.getIntArray("sfmImportedChannels")).boxed().toList() : sfmDraftChannels;
+        var recordedChannels = cn.blockforge.zhizi.persistence.CompoundTags.contains(tag, "sfmImportedChannels", net.minecraft.nbt.Tag.TAG_INT_ARRAY)
+            ? java.util.Arrays.stream(tag.getIntArray("sfmImportedChannels").orElseGet(() -> new int[0])).boxed().toList() : sfmDraftChannels;
         for (int channel : recordedChannels) {
             if (channel >= 1 && channel <= cn.blockforge.zhizi.logic.DispatchWorkspace.CHANNEL_COUNT)
                 sfmImportedChannels.add(channel);
         }
         var imported = new java.util.HashMap<String, java.util.Set<Long>>();
-        var coordinates = tag.getCompound("sfmPositions");
+        var coordinates = tag.getCompoundOrEmpty("sfmPositions");
         int remaining = MAX_SFM_POSITIONS;
-        for (String label : new java.util.TreeSet<>(coordinates.getAllKeys())) {
+        for (String label : new java.util.TreeSet<>(coordinates.keySet())) {
             if (imported.size() == 128 || remaining == 0) break;
             if (label.isBlank() || label.length() > 64 || label.codePoints().anyMatch(Character::isISOControl)) continue;
-            var positions = java.util.Arrays.stream(coordinates.getLongArray(label)).limit(remaining).boxed()
+            var positions = java.util.Arrays.stream(coordinates.getLongArray(label).orElseGet(() -> new long[0])).limit(remaining).boxed()
                 .collect(java.util.stream.Collectors.toUnmodifiableSet());
             imported.put(label, positions);
             remaining -= positions.size();
         }
         sfmPositions = java.util.Map.copyOf(imported);
         sfmLabels.clear();
-        var labels = tag.getList("sfmScriptLabels", net.minecraft.nbt.Tag.TAG_STRING);
+        var labels = tag.getListOrEmpty("sfmScriptLabels");
         for (int i = 0; i < Math.min(labels.size(), 128); i++) {
-            var label = labels.getString(i);
+            var label = labels.getStringOr(i, "");
             if (!label.isBlank() && label.length() <= 64 && label.codePoints().noneMatch(Character::isISOControl)) sfmLabels.add(label);
         }
         registryCodecBound=false;
-        programRepository.load(tag.getByteArray("programRaw"),tag.getLong("programRevision"));
-        legacyProgramming = tag.contains("legacyProgramming") ? tag.getBoolean("legacyProgramming")
-            : tag.getByteArray("programRaw").length != 0;
+        programRepository.load(tag.getByteArray("programRaw").orElseGet(() -> new byte[0]),tag.getLongOr("programRevision", 0L));
+        legacyProgramming = tag.contains("legacyProgramming") ? tag.getBooleanOr("legacyProgramming", false)
+            : tag.getByteArray("programRaw").orElseGet(() -> new byte[0]).length != 0;
         breakUpgradeCell = null;
         breakUpgradeOwner = null;
         breakUpgrades.clearContent();
-        var upgrades = tag.getCompound("breakUpgrades");
-        if (upgrades.hasUUID("endpoint")) {
+        var upgrades = tag.getCompoundOrEmpty("breakUpgrades");
+        if (upgrades.read("endpoint", net.minecraft.core.UUIDUtil.CODEC).isPresent()) {
             try {
-                breakUpgradeCell = new cn.blockforge.zhizi.logic.DispatchWorkspace.Placement(upgrades.getInt("channel"),
-                    upgrades.getUUID("endpoint"), upgrades.getString("face"));
-                breakUpgradeOwner = upgrades.hasUUID("owner") ? upgrades.getUUID("owner") : ownerId().orElse(null);
+                breakUpgradeCell = new cn.blockforge.zhizi.logic.DispatchWorkspace.Placement(upgrades.getIntOr("channel", 0),
+                    upgrades.read("endpoint", net.minecraft.core.UUIDUtil.CODEC).orElseThrow(), upgrades.getStringOr("face", ""));
+                breakUpgradeOwner = upgrades.read("owner", net.minecraft.core.UUIDUtil.CODEC).isPresent() ? upgrades.read("owner", net.minecraft.core.UUIDUtil.CODEC).orElseThrow() : ownerId().orElse(null);
                 var items = copyBreakUpgrades();
-                net.minecraft.world.ContainerHelper.loadAllItems(upgrades, items, registries);
+                net.minecraft.world.ContainerHelper.loadAllItems(cn.blockforge.zhizi.persistence.CompoundTags.input(upgrades, registries), items);
                 for (int i = 0; i < items.size(); i++) breakUpgrades.setItem(i, items.get(i));
             } catch (IllegalArgumentException invalid) { breakUpgradeCell = null; }
         }
         dispatchCards.clearContent();
-        var cards = tag.getList("dispatchCards", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        var cards = tag.getListOrEmpty("dispatchCards");
         for (int index = 0; index < cards.size(); index++) {
-            var entry = cards.getCompound(index);
-            int slot = entry.getInt("slot");
+            var entry = cards.getCompoundOrEmpty(index);
+            int slot = entry.getIntOr("slot", 0);
             if (slot < 0 || slot >= dispatchCards.getContainerSize()) continue;
-            var item = net.minecraft.world.item.ItemStack.parseOptional(registries, entry.getCompound("item"));
+            var item = cn.blockforge.zhizi.persistence.CompoundTags.loadItem(registries, entry.getCompoundOrEmpty("item"));
             if (item.getItem() instanceof cn.blockforge.zhizi.item.DispatchCardItem)
                 dispatchCards.setItem(slot, item.copyWithCount(1));
         }

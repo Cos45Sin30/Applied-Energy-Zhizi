@@ -16,7 +16,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.item.ItemStack;
 
@@ -44,7 +44,7 @@ public final class PinyinItemSearch {
         int first = key.indexOf('.'), second = key.indexOf('.', first + 1);
         if (first < 0 || second < 0) return label.getString();
         String namespace = key.substring(first + 1, second);
-        if (!ResourceLocation.isValidNamespace(namespace)) return label.getString();
+        if (!Identifier.isValidNamespace(namespace)) return label.getString();
         String format = translations(Minecraft.getInstance().getResourceManager(), namespace).get(key);
         if (format == null) return label.getString();
         var args = translated.getArgs().clone();
@@ -62,7 +62,7 @@ public final class PinyinItemSearch {
             return List.of();
         }
         var names = new LinkedHashSet<>(names(Minecraft.getInstance().getResourceManager())
-            .getOrDefault(stack.getDescriptionId(), List.of()));
+            .getOrDefault(stack.getItem().getDescriptionId(), List.of()));
         names.addAll(romanizations(stack.getHoverName().getString()));
         return List.copyOf(names);
     }
@@ -108,7 +108,7 @@ public final class PinyinItemSearch {
         }
         return chineseTranslations.computeIfAbsent(namespace, id -> {
             var names = new HashMap<String, String>();
-            for (var resource : resources.getResourceStack(ResourceLocation.fromNamespaceAndPath(id, "lang/zh_cn.json"))) {
+            for (var resource : resources.getResourceStack(Identifier.fromNamespaceAndPath(id, "lang/zh_cn.json"))) {
                 try (var stream = resource.open()) {
                     Language.loadFromJson(stream, names::put);
                 } catch (IOException | RuntimeException error) {

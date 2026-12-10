@@ -12,14 +12,14 @@ import cn.blockforge.zhizi.computer.runtime.*;
 import com.google.gson.*;
 import java.util.*;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** One live menu owns its draft. Only Post calls execute, with a fresh physical/session proof. */
 public final class ComputerMenuService {
     public record Response(ResultCode code,JsonObject snapshot){}
     private final ComputerMenu menu;
     private Grid9<DataRef> grid=Grid9.empty();private long draftRevision;
-    private ResourceLocation recipe;
+    private Identifier recipe;
     private String search="";private int limit=28,recipePage;
     private long knownMount=-1,knownDefinitions=-1;
     public ComputerMenuService(ComputerMenu menu){this.menu=menu;}
@@ -47,7 +47,7 @@ public final class ComputerMenuService {
             case "set_ref","clear_ref","recipe" -> {
                 if(anchor.machineKind()!=ComputerMachineKind.OVERCLOCK_INFERENCE){code=ResultCode.DOMAIN_DENIED;break;}
                 if(number(command,"draft",0,Long.MAX_VALUE)!=draftRevision){code=ResultCode.STALE_REVISION;break;}
-                if(name.equals("recipe")){var selected=ResourceLocation.parse(string(command,"recipe",240));if(!a.definitions().recipes().containsKey(selected)){code=ResultCode.INVALID_RECIPE;break;}recipe=selected;draftRevision++;}
+                if(name.equals("recipe")){var selected=Identifier.parse(string(command,"recipe",240));if(!a.definitions().recipes().containsKey(selected)){code=ResultCode.INVALID_RECIPE;break;}recipe=selected;draftRevision++;}
                 else {int pos=(int)number(command,"position",0,8);var cells=new ArrayList<>(grid.cells());Optional<DataRef> ref=name.equals("clear_ref")?Optional.empty():Optional.of(TypedDocumentCodec.ref(command.getAsJsonObject("ref")));
                     if(ref.isPresent()&&a.catalogEntry(p,ref.get().typeId()).filter(e->e.revision().equals(ref.get().revision())).isEmpty()){code=ResultCode.STALE_REVISION;break;}
                     cells.set(pos,ref);grid=new Grid9<>(cells);draftRevision++;}

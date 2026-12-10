@@ -58,9 +58,9 @@ public final class WorldCapabilityAccess implements CapabilityAccess,AutoCloseab
             if(caches.size()>=768)return new UnavailableResourcePort(ResourcePort.Status.INCOMPLETE);
             side=new SideCache();final SideCache captured=side;
             side.cache=switch(kind) {
-                case ITEM -> BlockCapabilityCache.create(Capabilities.ItemHandler.BLOCK,level,pos,face,()->captured.live,()->captured.dirty=true);
-                case FLUID -> BlockCapabilityCache.create(Capabilities.FluidHandler.BLOCK,level,pos,face,()->captured.live,()->captured.dirty=true);
-                case FE -> BlockCapabilityCache.create(Capabilities.EnergyStorage.BLOCK,level,pos,face,()->captured.live,()->captured.dirty=true);
+                case ITEM -> BlockCapabilityCache.create(Capabilities.Item.BLOCK,level,pos,face,()->captured.live,()->captured.dirty=true);
+                case FLUID -> BlockCapabilityCache.create(Capabilities.Fluid.BLOCK,level,pos,face,()->captured.live,()->captured.dirty=true);
+                case FE -> BlockCapabilityCache.create(Capabilities.Energy.BLOCK,level,pos,face,()->captured.live,()->captured.dirty=true);
                 default -> throw new IllegalArgumentException("UNSUPPORTED_RESOURCE");
             };caches.put(key,side);
         }

@@ -2,7 +2,7 @@ package cn.blockforge.zhizi.computer.hardware;
 
 import cn.blockforge.zhizi.computer.api.ComputerTypes.ProfileId;
 import java.util.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import static cn.blockforge.zhizi.computer.hardware.HardwareProfile.*;
 
 /** Registration/default snapshot only. C1 replaces runtime definitions atomically from resources. */
@@ -28,9 +28,9 @@ public final class ComputerHardwareCatalog {
     }
     private static void add(Map<String, HardwareProfile> result, String id, Kind kind, Stage stage,
             int compute, int capacity, int memory) {
-        var key = ResourceLocation.fromNamespaceAndPath("zhizi", id);
-        Set<ResourceLocation> features = kind == Kind.SOUND_CARD
-                ? Set.of(ResourceLocation.fromNamespaceAndPath("zhizi", "score")) : Set.of();
+        var key = Identifier.fromNamespaceAndPath("zhizi", id);
+        Set<Identifier> features = kind == Kind.SOUND_CARD
+                ? Set.of(Identifier.fromNamespaceAndPath("zhizi", "score")) : Set.of();
         int scoreLimit = kind == Kind.SOUND_CARD ? new int[]{64, 256, 1024, 4096}[stage.ordinal()] : 0;
         result.put(id, new HardwareProfile(new ProfileId(key), kind, stage, compute, capacity, memory, features, scoreLimit, key));
     }

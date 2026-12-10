@@ -12,7 +12,7 @@ public final class LogicWrenchItem extends Item {
         var level=context.getLevel();var pos=context.getClickedPos();var player=context.getPlayer();
         if(!(level.getBlockEntity(pos) instanceof ZhiziDeviceBlockEntity be))return InteractionResult.PASS;
         if(player==null || !be.canRotate(player))return InteractionResult.FAIL;
-        if(level.isClientSide)return InteractionResult.SUCCESS;
+        if(level.isClientSide())return InteractionResult.SUCCESS;
         var state=level.getBlockState(pos);
         var next=player.isShiftKeyDown()?state.setValue(ZhiziDeviceBlock.FACING,context.getClickedFace())
             :state.setValue(ZhiziDeviceBlock.ROLL,(state.getValue(ZhiziDeviceBlock.ROLL)+1)%4);

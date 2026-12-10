@@ -17,13 +17,13 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public abstract class ZhiziDeviceBlock extends Block implements EntityBlock {
-    public static final DirectionProperty FACING = BlockStateProperties.FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
     public static final IntegerProperty ROLL = IntegerProperty.create("roll", 0, 3);
     protected ZhiziDeviceBlock(Properties properties) {
         super(properties);
@@ -60,34 +60,21 @@ public abstract class ZhiziDeviceBlock extends Block implements EntityBlock {
         }
         return state;
     }
-    @Override protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack,BlockState state,Level level,
+    @Override protected net.minecraft.world.InteractionResult useItemOn(ItemStack stack,BlockState state,Level level,
         BlockPos pos,net.minecraft.world.entity.player.Player player,net.minecraft.world.InteractionHand hand,
         net.minecraft.world.phys.BlockHitResult hit){
         if(stack.getItem() instanceof cn.blockforge.zhizi.item.LogicWrenchItem)
-            return net.minecraft.world.ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+            return net.minecraft.world.InteractionResult.PASS;
         return super.useItemOn(stack,state,level,pos,player,hand,hit);
     }
     @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level,pos,state,placer,stack);
-        if (!level.isClientSide && placer instanceof net.minecraft.world.entity.player.Player player
+        if (!level.isClientSide() && placer instanceof net.minecraft.world.entity.player.Player player
             && level.getBlockEntity(pos) instanceof ZhiziDeviceBlockEntity be) be.placedBy(player);
     }
-    @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
-        if(!state.is(next.getBlock()) && !level.isClientSide
-            && level.getBlockEntity(pos) instanceof ZhiziDeviceBlockEntity device) {
-            if(device instanceof cn.blockforge.zhizi.blockentity.DispatcherBlockEntity dispatcher){
-                var token=dispatcher.prepareRecoveryDrop();
-                if(!token.isEmpty())Block.popResource(level,pos,token);
-                dispatcher.sealPowerLedger();
-                net.minecraft.world.Containers.dropContents(level, pos, dispatcher.dispatchCards());
-                net.minecraft.world.Containers.dropContents(level, pos, dispatcher.breakUpgradeInventory());
-            }
-            cn.blockforge.zhizi.membership.MembershipRuntime.removed(device);
-        }
-        super.onRemove(state,level,pos,next,moving);
-    }
+
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide ? null : (world,pos,current,be) -> {
+        return level.isClientSide() ? null : (world,pos,current,be) -> {
             if (be instanceof ZhiziDeviceBlockEntity device) device.serverTick();
         };
     }

@@ -1,14 +1,14 @@
 package cn.blockforge.zhizi.access;
 
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import cn.blockforge.zhizi.compat.mekanism.ChemicalSupport;
 
 /** Native identity selectors. Chemical IDs never enter AE fluid codecs or ME discovery. */
 public final class ResourceSelector {
-    private final ResourcePort.Kind kind;private final ResourceLocation id;private final boolean tag;private final ResourcePort.Key exact;
-    private ResourceSelector(ResourcePort.Kind kind,ResourceLocation id,boolean tag,ResourcePort.Key exact){this.kind=kind;this.id=id;this.tag=tag;this.exact=exact;}
+    private final ResourcePort.Kind kind;private final Identifier id;private final boolean tag;private final ResourcePort.Key exact;
+    private ResourceSelector(ResourcePort.Kind kind,Identifier id,boolean tag,ResourcePort.Key exact){this.kind=kind;this.id=id;this.tag=tag;this.exact=exact;}
     public static ResourceSelector exact(ResourcePort.Key key){return new ResourceSelector(key.kind(),null,false,key);}
     public static ResourceSelector marked(ResourcePort.Kind kind,cn.blockforge.zhizi.logic.ResourceMark mark){
         var key=mark.key() instanceof ResourceKeys.Chemical chemical?chemical:ResourceKeys.wrap((appeng.api.stacks.AEKey)mark.key());
@@ -18,15 +18,11 @@ public final class ResourceSelector {
         if(text==null||text.length()>1024)throw new IllegalArgumentException("INVALID_SELECTOR");
         if(kind==ResourcePort.Kind.FE){if(!text.isEmpty()&&!text.equals("fe")&&!text.equals("energy"))throw new IllegalArgumentException("INVALID_FE_SELECTOR");return exact(ResourceKeys.Energy.FE);}
         if(text.isEmpty())throw new IllegalArgumentException("INVALID_SELECTOR");
-        boolean tag=text.charAt(0)=='#';var id=ResourceLocation.parse(tag?text.substring(1):text);
-        if(kind==ResourcePort.Kind.CHEMICAL){
-            if(!ChemicalSupport.available())throw new IllegalArgumentException("UNSUPPORTED_CHEMICAL");
-            if(tag)throw new IllegalArgumentException("UNSUPPORTED_CHEMICAL_TAG");
-            if(!ChemicalSupport.registered(id))throw new IllegalArgumentException("INVALID_CHEMICAL_ID");
-        }
+        boolean tag=text.charAt(0)=='#';var id=Identifier.parse(tag?text.substring(1):text);
+        if(kind==ResourcePort.Kind.CHEMICAL)throw new IllegalArgumentException("UNSUPPORTED_CHEMICAL");
         return new ResourceSelector(kind,id,tag,null);
     }
-    public static ResourceSelector tag(ResourcePort.Kind kind, ResourceLocation id) {
+    public static ResourceSelector tag(ResourcePort.Kind kind, Identifier id) {
         return new ResourceSelector(kind, id, true, null);
     }
 

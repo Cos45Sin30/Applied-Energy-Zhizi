@@ -8,18 +8,10 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "zhizi:hdd_np"
-    },
-    {
-      "item": "limitism:aluminum_plate"
-    },
-    {
-      "item": "ae2:certus_quartz_crystal"
-    },
-    {
-      "item": "limitism:copper_wire"
-    }
+    "zhizi:hdd_np",
+    "limitism:aluminum_plate",
+    "ae2:certus_quartz_crystal",
+    "limitism:copper_wire"
   ],
   "result": {
     "id": "zhizi:flash_bp",

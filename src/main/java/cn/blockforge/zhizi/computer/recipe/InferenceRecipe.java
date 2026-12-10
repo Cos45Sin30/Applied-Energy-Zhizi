@@ -2,10 +2,10 @@ package cn.blockforge.zhizi.computer.recipe;
 
 import cn.blockforge.zhizi.computer.api.ComputerTypes.DataTypeId;
 import java.util.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** JSON schema target. C2 parses and validates the researched graph, no synthetic recipes in B. */
-public record InferenceRecipe(ResourceLocation id, Optional<String> providerCondition,
+public record InferenceRecipe(Identifier id, Optional<String> providerCondition,
         List<Input> inputs, Optional<Shaped3x3> shaped3x3, int requiredCompute,
         int durationTicks, int memoryRU, DataTypeId resultType) {
     public record Input(int position, DataTypeId type) {}

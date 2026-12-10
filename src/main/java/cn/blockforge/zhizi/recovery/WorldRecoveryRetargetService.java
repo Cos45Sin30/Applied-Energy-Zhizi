@@ -14,7 +14,7 @@ public final class WorldRecoveryRetargetService implements RecoveryRetargetServi
         if(host==null||owner==null||request==null||!(host.getLevel() instanceof ServerLevel level))
             return new WorldTransferService.RecoveredDelivery("NOT_AUTHORIZED",null);
         if(!level.getServer().isSameThread())throw new IllegalStateException("SERVER_THREAD_REQUIRED");
-        if(owner.serverLevel()!=level||!owner.isAlive()||owner.isSpectator()||host.isRemoved()
+        if(owner.level()!=level||!owner.isAlive()||owner.isSpectator()||host.isRemoved()
             ||!level.isLoaded(host.getBlockPos())||level.getBlockEntity(host.getBlockPos())!=host
             ||!host.ownerId().filter(owner.getUUID()::equals).isPresent()||!MembershipRuntime.certified(host))
             return new WorldTransferService.RecoveredDelivery("NOT_AUTHORIZED",null);

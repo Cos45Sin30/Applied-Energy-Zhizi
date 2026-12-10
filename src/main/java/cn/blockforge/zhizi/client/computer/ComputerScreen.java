@@ -8,13 +8,15 @@ import cn.blockforge.zhizi.computer.menu.*;
 import cn.blockforge.zhizi.computer.payload.ComputerPayloads;
 import com.google.gson.*;
 import java.util.*;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 /** Real menu widgets. Wire commands carry typed scalars and owned references, never item stacks or source code. */
@@ -23,7 +25,7 @@ public final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> 
     private ComputerDraftModel editor=new ComputerDraftModel();private final ComputerMotifCache motifs=new ComputerMotifCache();
     private final ComputerSaveJournal saves=new ComputerSaveJournal();private ComputerSaveJournal.Route documentRoute;
     private final Map<String,AbstractWidget> widgets=new LinkedHashMap<>();private final List<AbstractWidget> networkButtons=new ArrayList<>();
-    
+
     private final Map<String, ProgrammingDraft> programmingDrafts = new HashMap<>();
     private JsonObject[] programming = new JsonObject[ComputerComposition.CELL_COUNT];
     private record ProgrammingDraft(ComputerDraftModel model, ComputerSaveJournal.Route route, JsonObject[] inputs) {}
@@ -41,7 +43,7 @@ public final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> 
     private int catalogThumbGrab, recipePageDirection;
     private DataDrag dataDrag;
     private record DataDrag(JsonObject row, String host, long selection, long draft) {}
-    private static final ResourceLocation AE_TERMINAL=ResourceLocation.parse("ae2:textures/guis/terminal.png");
+    private static final Identifier AE_TERMINAL=Identifier.parse("ae2:textures/guis/terminal.png");
     private static final int INK=0xff303030,MUTED=0xff505050;
     private final List<Paint> labels=new ArrayList<>();
     private final Map<AbstractWidget,ActionIcon> actionIcons=new LinkedHashMap<>();
@@ -55,9 +57,11 @@ public final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> 
     private int catalogY(int cell){return topPos+ComputerUiLayout.dataY(cell,catalogColumns());}
     private int catalogHeight(){return catalogRows()*ComputerUiLayout.SLOT;}
     private int catalogScrollX(){return leftPos+ComputerUiLayout.scrollX(catalogColumns());}
-    private void dimensions(){imageWidth=terminal()?ComputerUiLayout.TERMINAL_WIDTH:ComputerUiLayout.MACHINE_WIDTH;imageHeight=terminal()?ComputerUiLayout.HEIGHT:ComputerUiLayout.MACHINE_HEIGHT;inventoryLabelX=8;inventoryLabelY=terminal()?ComputerUiLayout.INVENTORY_LABEL_Y:130;}
+    private void dimensions(){inventoryLabelX=8;inventoryLabelY=terminal()?ComputerUiLayout.INVENTORY_LABEL_Y:130;}
     public ComputerScreen(ComputerMenu menu,Inventory inventory,Component title){
-        super(menu,inventory,title);
+        super(menu, inventory, title,
+            menu.openData().kind().exposesCatalog() ? ComputerUiLayout.TERMINAL_WIDTH : ComputerUiLayout.MACHINE_WIDTH,
+            menu.openData().kind().exposesCatalog() ? ComputerUiLayout.HEIGHT : ComputerUiLayout.MACHINE_HEIGHT);
         dimensions();
         resumeView = LAST_VIEWS.get(menu.openData().instance());
         if (resumeView != null) search = resumeView.query();
@@ -86,7 +90,7 @@ public final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> 
     }
     public ComputerDraftModel editorModel(){return editor;}
     public Optional<ComputerSaveJournal.Intent> saveIntent(){return saves.intent();}
-    public static void installInbox(){ComputerPayloads.installClientReply(reply->{var c=Minecraft.getInstance();if(c.screen instanceof ComputerScreen screen)screen.receive(reply);});}
+    public static void installInbox(){ComputerPayloads.installClientReply(reply->{var c=Minecraft.getInstance();if(cn.blockforge.zhizi.client.ClientScreens.current(c) instanceof ComputerScreen screen)screen.receive(reply);});}
     private Component text(String key,String fallback){return Component.translatable("menu.zhizi.computer."+key);}
     private String tr(String key,Object...args){return Component.translatable("menu.zhizi.computer."+key,args).getString();}
     private String translatedCode(String raw){if(raw==null||raw.isBlank())return tr("state.unknown");int split=raw.indexOf(':');String code=(split<0?raw:raw.substring(0,split)).trim();String translated=codeText(code);if(split<0)return translated;String detail=raw.substring(split+1).trim();String detailKey="menu.zhizi.computer.state."+detail.toLowerCase(Locale.ROOT);String detailText=Component.translatable(detailKey).getString();return detailText.equals(detailKey)?translated:translated+" · "+detailText;}
@@ -115,7 +119,7 @@ public final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> 
     @Override protected void init(){
         dimensions();
         super.init();
-        
+
         dataDrag=null;
         catalogPress=false;
         dragCatalogScrollbar=false;
@@ -329,7 +333,7 @@ public final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> 
         for(int row=0;row<ComputerUiLayout.RECIPE_ROWS;row++){
             var recipe=recipeChoice(row);
             if(row>0&&recipe.isEmpty())break;
-            String caption=recipe.map(ResourceLocation::parse).map(ResourceLocation::getPath).orElse(tr("no_recipe"));
+            String caption=recipe.map(Identifier::parse).map(Identifier::getPath).orElse(tr("no_recipe"));
             if(recipe.filter(value("recipe")::equals).isPresent())caption="✓ "+caption;
             var button=compact(row==0?"recipe_select":"recipe_row_"+row,
                 Component.literal(font.plainSubstrByWidth(caption,ComputerUiLayout.RECIPE_WIDTH-10)),
@@ -442,9 +446,9 @@ public final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> 
         output.setTooltip(Tooltip.create(outputCaption));
         output.active=!waiting()&&canCompose();
     }
-    private void aeStrip(GuiGraphics g,int y,int v,int h){int w=terminal()?ComputerUiLayout.MAIN_WIDTH:imageWidth;if(w==195)g.blit(AE_TERMINAL,leftPos,topPos+y,0F,(float)v,195,h,256,256);else{g.blit(AE_TERMINAL,leftPos,topPos+y,0F,(float)v,w-8,h,256,256);g.blit(AE_TERMINAL,leftPos+w-8,topPos+y,187F,(float)v,8,h,256,256);}}
-    private void slotFrame(GuiGraphics g,int x,int y){g.fill(x,y,x+18,y+18,0xfff3f3f3);g.fill(x,y,x+17,y+1,0xff373737);g.fill(x,y,x+1,y+17,0xff373737);g.fill(x+1,y+1,x+17,y+17,0xff8b8b8b);}
-    @Override protected void renderBg(GuiGraphics g,float partialTick,int mouseX,int mouseY){
+    private void aeStrip(GuiGraphicsExtractor g,int y,int v,int h){int w=terminal()?ComputerUiLayout.MAIN_WIDTH:imageWidth;if(w==195)g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, AE_TERMINAL,leftPos,topPos+y,0F,(float)v,195,h,256,256);else{g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, AE_TERMINAL,leftPos,topPos+y,0F,(float)v,w-8,h,256,256);g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, AE_TERMINAL,leftPos+w-8,topPos+y,187F,(float)v,8,h,256,256);}}
+    private void slotFrame(GuiGraphicsExtractor g,int x,int y){g.fill(x,y,x+18,y+18,0xfff3f3f3);g.fill(x,y,x+17,y+1,0xff373737);g.fill(x,y,x+1,y+17,0xff373737);g.fill(x+1,y+1,x+17,y+17,0xff8b8b8b);}
+    @Override public void extractBackground(GuiGraphicsExtractor g,int mouseX,int mouseY,float partialTick){
         aeStrip(g,0,0,17);
         if(terminal()){
             for(int y=17;y<ComputerUiLayout.HEIGHT-18;y+=18)aeStrip(g,y,35,18);
@@ -466,36 +470,36 @@ public final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> 
         }
         for(var slot:menu.slots)slotFrame(g,leftPos+slot.x-1,topPos+slot.y-1);
     }
-    private void panel(GuiGraphics graphics,int x,int y,int right,int bottom){
+    private void panel(GuiGraphicsExtractor graphics,int x,int y,int right,int bottom){
         graphics.fill(leftPos+x,topPos+y,leftPos+right,topPos+bottom,0xff777986);
         graphics.fill(leftPos+x+1,topPos+y+1,leftPos+right-1,topPos+bottom-1,0xffa2a5b7);
     }
-    @Override protected void renderLabels(GuiGraphics g,int mouseX,int mouseY){g.drawString(font,Component.literal(font.plainSubstrByWidth(title.getString(),(terminal()?195:imageWidth)-42)),8,5,INK,false);g.drawString(font,playerInventoryTitle,8,inventoryLabelY,INK,false);}
+    @Override protected void extractLabels(GuiGraphicsExtractor g,int mouseX,int mouseY){g.text(font,Component.literal(font.plainSubstrByWidth(title.getString(),(terminal()?195:imageWidth)-42)),8,5,INK,false);g.text(font,playerInventoryTitle,8,inventoryLabelY,INK,false);}
     private boolean contains(double mx,double my,int x,int y,int w,int h){return mx>=x&&mx<x+w&&my>=y&&my<y+h;}
-    private void dataIcon(GuiGraphics graphics, JsonObject row, int x, int y) {
+    private void dataIcon(GuiGraphicsExtractor graphics, JsonObject row, int x, int y) {
         if (row == null) return;
         if (row.has("book")) {
             var icon = motifs.get(row, number("definitionEpoch"));
             if (icon.isPresent()) {
                 var image = icon.get();
                 var crop = image.motifCrop();
-                graphics.blit(image.texture(), x + 1, y + 1, 16, 16, (float) crop.x(), (float) crop.y(),
+                graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, image.texture(), x + 1, y + 1, (float) crop.x(), (float) crop.y(), 16, 16,
                     crop.width(), crop.height(), image.textureWidth(), image.textureHeight());
             } else {
-                graphics.drawString(font, "?", x + 5, y + 4, 0xFFFFE0A0, true);
+                graphics.text(font, "?", x + 5, y + 4, 0xFFFFE0A0, true);
             }
         } else if (row.has("icon")) {
             try {
-                var texture = ResourceLocation.parse(row.get("icon").getAsString());
+                var texture = Identifier.parse(row.get("icon").getAsString());
                 if (minecraft.getResourceManager().getResource(texture).isPresent()) {
-                    graphics.blit(texture, x + 1, y + 1, 16, 16, 0F, 0F, 32, 32, 32, 32);
+                    graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture, x + 1, y + 1, 0F, 0F, 16, 16, 32, 32, 32, 32);
                 }
             } catch (RuntimeException ignored) {
-                graphics.drawString(font, "?", x + 5, y + 4, 0xFFFFE0A0, true);
+                graphics.text(font, "?", x + 5, y + 4, 0xFFFFE0A0, true);
             }
         }
     }
-    private void dataTooltip(GuiGraphics g,JsonObject row,int mx,int my){var lines=new ArrayList<Component>();lines.add(Component.literal(rowName(row)));lines.add(Component.literal(row.get("type").getAsString()));lines.add(text("infinite_reference","Owned data reference"));g.renderComponentTooltip(font,lines,mx,my);}
+    private void dataTooltip(GuiGraphicsExtractor g,JsonObject row,int mx,int my){var lines=new ArrayList<Component>();lines.add(Component.literal(rowName(row)));lines.add(Component.literal(row.get("type").getAsString()));lines.add(text("infinite_reference","Owned data reference"));g.setComponentTooltipForNextFrame(font,lines,mx,my);}
     private static final int SCROLLBAR_WIDTH=9;
     private int maxCatalogRow(){return catalog.maxRow(catalogColumns(),catalogRows());}
     private int thumbHeight(){
@@ -506,7 +510,7 @@ public final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> 
         int travel=catalogHeight()-2-thumbHeight();
         return catalogY(0)+1+(maxCatalogRow()==0?0:travel*catalog.row()/maxCatalogRow());
     }
-    private void renderCatalogScrollbar(GuiGraphics g){
+    private void renderCatalogScrollbar(GuiGraphicsExtractor g){
         int x=catalogScrollX(),y=catalogY(0),handle=thumbY();
         g.fill(x,y,x+SCROLLBAR_WIDTH,y+catalogHeight(),0xff4d505b);
         g.fill(x+1,y+1,x+SCROLLBAR_WIDTH-1,y+catalogHeight()-1,0xff797c89);
@@ -514,7 +518,7 @@ public final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> 
         g.fill(x+1,handle,x+SCROLLBAR_WIDTH-1,handle+thumbHeight(),color);
         g.fill(x+1,handle,x+SCROLLBAR_WIDTH-1,handle+1,0xffe8e9ee);
     }
-    private void renderCells(GuiGraphics g,int mx,int my){
+    private void renderCells(GuiGraphicsExtractor g,int mx,int my){
         if(!terminal())return;
         for(int cell=0;cell<catalogColumns()*catalogRows();cell++){
             int x=catalogX(cell),y=catalogY(cell);
@@ -538,7 +542,7 @@ public final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> 
             int x=gx(i),y=gy(i);
             slotFrame(g,x,y);
             if(i<entries.size()&&!entries.get(i).isJsonNull())dataIcon(g,entries.get(i).getAsJsonObject(),x,y);
-            else if(i==4)g.drawString(font,"◎",x+4,y+4,INK,false);
+            else if(i==4)g.text(font,"◎",x+4,y+4,INK,false);
             if(i==activeGhost)g.fill(x,y,x+18,y+1,0xffb9a6e0);
             if(dataDrag!=null&&contains(mx,my,x,y,18,18))g.fill(x+1,y+1,x+17,y+17,0x60b9a6e0);
         }
@@ -546,7 +550,7 @@ public final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> 
         if(snapshot.has("preview")&&snapshot.getAsJsonObject("preview").has("row"))
             dataIcon(g,snapshot.getAsJsonObject("preview").getAsJsonObject("row"),resultX(),resultY());
     }
-    private void renderProgramming(GuiGraphics graphics,int mouseX,int mouseY){
+    private void renderProgramming(GuiGraphicsExtractor graphics,int mouseX,int mouseY){
         for(int index=0;index<MODES.size();index++){
             String mode=MODES.get(index);
             var widget=widgets.get("new_"+modeKey(mode));
@@ -569,27 +573,27 @@ public final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> 
         if(contains(mouseX,mouseY,programResultX(),programResultY(),18,18)&&canCompose())
             graphics.fill(programResultX()+1,programResultY()+1,programResultX()+17,programResultY()+17,0x50ffffff);
     }
-    private void modeIcon(GuiGraphics graphics,String mode,int x,int y){
+    private void modeIcon(GuiGraphicsExtractor graphics,String mode,int x,int y){
         String item=switch(mode){case "SCORE"->"sound_card_np";case "LOGIC"->"cpu_np";default->"ram_np";};
-        var texture=ResourceLocation.parse("zhizi:textures/item/computer/"+item+".png");
-        graphics.blit(texture,x+1,y+1,16,16,0F,0F,32,32,32,32);
+        var texture=Identifier.parse("zhizi:textures/item/computer/"+item+".png");
+        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture,x+1,y+1,0F, 0F, 16, 16,32,32,32,32);
     }
-    private void drawActionIcon(GuiGraphics graphics,AbstractWidget widget,ActionIcon icon){
+    private void drawActionIcon(GuiGraphicsExtractor graphics,AbstractWidget widget,ActionIcon icon){
         int x=widget.getX()+5,y=widget.getY()+(widget.getHeight()-8)/2;
         int ink=widget.active?0xffe6e9f1:0xff9b9ba0;
         switch(icon){
             case SEARCH -> {
-                graphics.renderOutline(x,y,6,6,ink);
+                graphics.outline(x,y,6,6,ink);
                 graphics.fill(x+5,y+5,x+7,y+7,ink);
                 graphics.fill(x+6,y+6,x+8,y+8,ink);
             }
             case HOST -> {
-                graphics.renderOutline(x,y,8,8,ink);
+                graphics.outline(x,y,8,8,ink);
                 graphics.fill(x+1,y+3,x+7,y+4,ink);
                 graphics.fill(x+5,y+5,x+6,y+6,ink);
             }
             case OPEN -> {
-                graphics.renderOutline(x,y,8,8,ink);
+                graphics.outline(x,y,8,8,ink);
                 graphics.fill(x+4,y+1,x+5,y+7,ink);
                 graphics.fill(x+1,y+2,x+3,y+3,ink);
                 graphics.fill(x+5,y+2,x+7,y+3,ink);
@@ -607,26 +611,26 @@ public final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> 
             case STOP -> graphics.fill(x+1,y+1,x+7,y+7,ink);
         }
     }
-    private void taskTooltip(GuiGraphics g,int mx,int my){var chosen=visibleTasks().stream().filter(t->t.get("id").getAsString().equals(selectedTask)).findFirst();if(chosen.isEmpty())return;var t=chosen.get();var lines=new ArrayList<Component>();lines.add(Component.literal(tr("task_state",translatedCode(t.get("state").getAsString()))));lines.add(Component.literal(tr("task_ru",t.get("ru").getAsString())));lines.add(Component.literal(tr("task_work",t.get("work").getAsString())));lines.add(Component.literal(behavior(t.get("behavior").getAsString())));lines.add(Component.literal(tr("task_id",t.get("id").getAsString())));lines.add(Component.literal(tr("task_type_id",t.get("type").getAsString())));g.renderComponentTooltip(font,lines,mx,my);}
-    @Override public void render(GuiGraphics g,int mx,int my,float partial){
-        super.render(g,mx,my,partial);
-        for(var paint:labels)g.drawString(font,font.plainSubstrByWidth(paint.text,paint.max),paint.x,paint.y,paint.color,false);
+    private void taskTooltip(GuiGraphicsExtractor g,int mx,int my){var chosen=visibleTasks().stream().filter(t->t.get("id").getAsString().equals(selectedTask)).findFirst();if(chosen.isEmpty())return;var t=chosen.get();var lines=new ArrayList<Component>();lines.add(Component.literal(tr("task_state",translatedCode(t.get("state").getAsString()))));lines.add(Component.literal(tr("task_ru",t.get("ru").getAsString())));lines.add(Component.literal(tr("task_work",t.get("work").getAsString())));lines.add(Component.literal(behavior(t.get("behavior").getAsString())));lines.add(Component.literal(tr("task_id",t.get("id").getAsString())));lines.add(Component.literal(tr("task_type_id",t.get("type").getAsString())));g.setComponentTooltipForNextFrame(font,lines,mx,my);}
+    @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float partial){
+        super.extractRenderState(g,mx,my,partial);
+        for(var paint:labels)g.text(font,font.plainSubstrByWidth(paint.text,paint.max),paint.x,paint.y,paint.color,false);
         actionIcons.forEach((widget,icon)->drawActionIcon(g,widget,icon));
         renderCells(g,mx,my);
         int statusY=terminal()?ComputerUiLayout.STATUS_Y:119;
         String network=translatedCode(value("connection").isEmpty()?value("network"):value("connection"));
         String state=status.isEmpty()||status.equals(value("network"))?network:network+" · "+translatedCode(status);
-        g.drawString(font,font.plainSubstrByWidth(state,contentWidth()),leftPos+8,topPos+statusY,INK,false);
-        if(height<imageHeight||width<imageWidth)g.drawString(font,tr("gui_scale_hint",imageHeight),2,2,0xffff6666,true);
+        g.text(font,font.plainSubstrByWidth(state,contentWidth()),leftPos+8,topPos+statusY,INK,false);
+        if(height<imageHeight||width<imageWidth)g.text(font,tr("gui_scale_hint",imageHeight),2,2,0xffff6666,true);
         if(dataDrag!=null){
-            g.pose().pushPose();
+            g.pose().pushMatrix();
             try{
-                g.pose().translate(0,0,400);
+
                 dataIcon(g,dataDrag.row(),mx-9,my-9);
-            }finally{g.pose().popPose();}
+            }finally{g.pose().popMatrix();}
             return;
         }
-        renderTooltip(g,mx,my);
+
         if(terminal()){
             int cell=catalogCellAt(mx,my);
             if(cell>=0){
@@ -647,7 +651,7 @@ public final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> 
             if(snapshot.has("preview")&&snapshot.getAsJsonObject("preview").has("row")&&contains(mx,my,resultX(),resultY(),18,18))
                 dataTooltip(g,snapshot.getAsJsonObject("preview").getAsJsonObject("row"),mx,my);
         }
-        if(contains(mx,my,leftPos+8,topPos+statusY,contentWidth(),9))g.renderTooltip(font,Component.literal(state),mx,my);
+        if(contains(mx,my,leftPos+8,topPos+statusY,contentWidth(),9))g.setTooltipForNextFrame(font,Component.literal(state),mx,my);
     }
     private int catalogCellAt(double x,double y){
         if(!contains(x,y,catalogX(0),catalogY(0),catalogColumns()*ComputerUiLayout.SLOT,catalogHeight()))return -1;
@@ -685,7 +689,9 @@ public final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> 
             send(command);
         }
     }
-    @Override public boolean mouseClicked(double x,double y,int button){
+    @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double x = event.x(), y = event.y();
+        int button = event.button();
         if(terminal()&&button==0&&contains(x,y,catalogScrollX(),catalogY(0),SCROLLBAR_WIDTH,catalogHeight())){
             if(maxCatalogRow()>0){
                 dragCatalogScrollbar=true;
@@ -718,9 +724,11 @@ public final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> 
                 return true;
             }
         }
-        return super.mouseClicked(x,y,button);
+        return super.mouseClicked(new MouseButtonEvent(x, y, event.buttonInfo()), doubleClick);
     }
-    @Override public boolean mouseDragged(double x,double y,int button,double dx,double dy){
+    @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        double x = event.x(), y = event.y();
+        int button = event.button();
         if(button==0){
             if(catalogPress)return true;
             if(dragCatalogScrollbar){
@@ -728,9 +736,11 @@ public final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> 
                 return true;
             }
         }
-        return super.mouseDragged(x,y,button,dx,dy);
+        return super.mouseDragged(new MouseButtonEvent(x, y, event.buttonInfo()),dx,dy);
     }
-    @Override public boolean mouseReleased(double x,double y,int button){
+    @Override public boolean mouseReleased(MouseButtonEvent event) {
+        double x = event.x(), y = event.y();
+        int button = event.button();
         if(button==0&&dragCatalogScrollbar){
             dragCatalogScrollbar=false;
             return true;
@@ -762,7 +772,7 @@ public final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> 
             }
             return true;
         }
-        return super.mouseReleased(x,y,button);
+        return super.mouseReleased(new MouseButtonEvent(x, y, event.buttonInfo()));
     }
     @Override public boolean mouseScrolled(double x,double y,double horizontal,double vertical){
         if(terminal()&&vertical!=0){

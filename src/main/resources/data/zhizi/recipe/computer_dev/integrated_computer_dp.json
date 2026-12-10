@@ -13,30 +13,14 @@
     "PWP"
   ],
   "key": {
-    "C": {
-      "item": "zhizi:cpu_dp"
-    },
-    "R": {
-      "item": "zhizi:ram_dp"
-    },
-    "M": {
-      "item": "zhizi:topology_dp"
-    },
-    "G": {
-      "item": "zhizi:gpu_dp"
-    },
-    "F": {
-      "item": "limitism:stainless_steel_frame"
-    },
-    "S": {
-      "item": "zhizi:sound_card_dp"
-    },
-    "P": {
-      "item": "limitism:stainless_steel_plate"
-    },
-    "W": {
-      "item": "limitism:copper_wire"
-    }
+    "C": "zhizi:cpu_dp",
+    "R": "zhizi:ram_dp",
+    "M": "zhizi:topology_dp",
+    "G": "zhizi:gpu_dp",
+    "F": "limitism:stainless_steel_frame",
+    "S": "zhizi:sound_card_dp",
+    "P": "limitism:stainless_steel_plate",
+    "W": "limitism:copper_wire"
   },
   "result": {
     "id": "zhizi:integrated_computer_dp",

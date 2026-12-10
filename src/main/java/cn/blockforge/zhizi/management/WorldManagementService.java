@@ -31,7 +31,7 @@ public final class WorldManagementService implements ManagementService {
         this(player,container,ManagementAnchor.of(anchor));
     }
     private WorldManagementService(ServerPlayer player,int container,ManagementAnchor anchor){
-        this.player=Objects.requireNonNull(player);this.level=player.serverLevel();this.anchor=Objects.requireNonNull(anchor);
+        this.player=Objects.requireNonNull(player);this.level=player.level();this.anchor=Objects.requireNonNull(anchor);
         if(!canOpen(player,anchor))throw new IllegalArgumentException("NOT_AUTHORIZED");
         this.claims=new WorldClaimService(level);this.config=ManagementSavedData.get(level);
         gate=new SessionGate(new ManagementSession(UUID.randomUUID(),container,player.getUUID(),anchor.sessionAnchor(),Optional.empty(),level.getGameTime()+12000));
@@ -81,7 +81,7 @@ public final class WorldManagementService implements ManagementService {
         return canOpen(player,ManagementAnchor.of(anchor));
     }
     private static boolean canOpen(ServerPlayer player,ManagementAnchor anchor){
-        var level=player.serverLevel();double distance=player.distanceToSqr(anchor.pos().getCenter());
+        var level=player.level();double distance=player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(anchor.pos()));
         if(!level.getServer().isSameThread() || !player.isAlive() || player.isSpectator() || anchor.level()!=level
             || !anchor.isPanel() || !Double.isFinite(distance) || distance<0 || distance>64 || !anchor.registerLegacy())return false;
         var data=ZhiziMembershipSavedData.get(level);
@@ -94,8 +94,8 @@ public final class WorldManagementService implements ManagementService {
     private SessionGate.Frame frame(){
         var d=selected();boolean actual=anchor.level()==level && anchor.actual();
         var grid=anchor.grid().orElse(null);
-        return new SessionGate.Frame(player.serverLevel().dimension().location().toString(),actual?anchor.instanceId():null,
-            player.isAlive(),player.isSpectator(),actual,player.distanceToSqr(anchor.pos().getCenter()),
+        return new SessionGate.Frame(player.level().dimension().identifier().toString(),actual?anchor.instanceId():null,
+            player.isAlive(),player.isSpectator(),actual,player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(anchor.pos())),
             anchorAllowed(VIEW),anchorAllowed(EDIT),d!=null&&allowed(d.instanceId(),VIEW),d!=null&&allowed(d.instanceId(),EDIT),
             anchor.ready(),d!=null&&d.primaryActive(),d!=null&&anchor.reaches(d));
     }
@@ -616,14 +616,14 @@ public final class WorldManagementService implements ManagementService {
                 var id = request.target();
                 if (d == null || id == null) return empty(request, "NOT_AUTHORIZED", true);
                 if (id.equals(d.dispatcherId())) {
-                    details.addProperty("dimension", level.dimension().location().toString());
+                    details.addProperty("dimension", level.dimension().identifier().toString());
                     putLocation(details, d.getBlockPos());
                 } else {
                     var record = endpoints().get(id);
                     if (record == null || !allowed(record.instanceId(), VIEW)
                         || !(claims.loaded(id) instanceof LogicEndpoint endpoint) || !endpoint.targetResolved()
                         || !level.isLoaded(endpoint.targetPosition())) return empty(request, "TARGET_UNAVAILABLE", true);
-                    details.addProperty("dimension", level.dimension().location().toString());
+                    details.addProperty("dimension", level.dimension().identifier().toString());
                     putLocation(details, endpoint.targetPosition());
                 }
                 details.addProperty("id", id.toString());
@@ -636,7 +636,7 @@ public final class WorldManagementService implements ManagementService {
                 total=(int)candidates.stream().filter(c -> query.matches(c.name())).count();
                 for(var c:ManagementDiscovery.page(player.getUUID(),ZhiziMembershipSavedData.get(level).access(),candidates,request.offset(),request.limit(),request.search())){
                     var be=claims.loaded(c.deviceId());if(be!=null){var p=be.getBlockPos();rows.add(new ManagementSnapshot.Row(c.deviceId(),c.instanceId(),c.name(),"DISPATCHER",((DispatcherBlockEntity)be).primaryActive()?"ONLINE":"OFFLINE",
-                        allowed(c.instanceId(),EDIT),level.dimension().location().toString(),p.getX(),p.getY(),p.getZ()));}}
+                        allowed(c.instanceId(),EDIT),level.dimension().identifier().toString(),p.getX(),p.getY(),p.getZ()));}}
             }
             case DEVICES->{if(d==null)return empty(request,"NO_SELECTION",true);
                 if (request.offset() == 0 && allowed(anchor.instanceId(), EDIT)) sfmDispatch().refreshClaims(d);
@@ -721,16 +721,15 @@ public final class WorldManagementService implements ManagementService {
                             var displayState = boundingTarget && displayPos != null ? level.getBlockState(displayPos) : state;
                             var item = displayPos == null ? net.minecraft.world.item.Items.AIR : displayState.getBlock().asItem();
                             if (displayPos != null && item == net.minecraft.world.item.Items.AIR && !displayState.isAir()) {
-                                var representative = displayState.getCloneItemStack(new net.minecraft.world.phys.BlockHitResult(
-                                    displayPos.getCenter(), face, displayPos, false), level, displayPos, player);
+                                var representative = displayState.getCloneItemStack(level, displayPos, false);
                                 if (!representative.isEmpty()) item = representative.getItem();
                             }
                             info.addProperty("itemId", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString());
                             info.addProperty("blockName", displayState.getBlock().getName().getString());
                             info.addProperty("blockDescriptionId", displayState.getBlock().getDescriptionId());
-                            info.addProperty("item",level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,machine,face)!=null);
-                            info.addProperty("fluid",level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,machine,face)!=null);
-                            info.addProperty("fe",level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK,machine,face)!=null);
+                            info.addProperty("item",level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK,machine,face)!=null);
+                            info.addProperty("fluid",level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Fluid.BLOCK,machine,face)!=null);
+                            info.addProperty("fe",level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Energy.BLOCK,machine,face)!=null);
                             info.add("faces",machineFaces(endpoint,machine,directions));
                         }
                     }
@@ -940,10 +939,10 @@ public final class WorldManagementService implements ManagementService {
                 var side = endpoint.machineFace(ref.face());
                 var target = endpoint.targetPosition();
                 boolean supported = switch (kind) {
-                    case ITEM -> level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, target, side) != null;
-                    case FLUID -> level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, target, side) != null;
+                    case ITEM -> level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, target, side) != null;
+                    case FLUID -> level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Fluid.BLOCK, target, side) != null;
                     case CHEMICAL -> cn.blockforge.zhizi.compat.mekanism.ChemicalSupport.hasPort(level, target, side);
-                    case ENERGY -> level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, target, side) != null;
+                    case ENERGY -> level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Energy.BLOCK, target, side) != null;
                     case LOGIC -> false;
                     case REDSTONE -> fill.mode() == DispatchWorkspace.IoMode.EXTRACT || side == endpoint.targetFace();
                 };
@@ -965,9 +964,9 @@ public final class WorldManagementService implements ManagementService {
             face.addProperty("face",side.name().toLowerCase(Locale.ROOT));
             face.addProperty("direction",direction.getName());
             face.addProperty("contact",contact);
-            face.addProperty("item",level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,pos,direction)!=null);
-            face.addProperty("fluid",level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,pos,direction)!=null);
-            face.addProperty("fe",level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK,pos,direction)!=null);
+            face.addProperty("item",level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK,pos,direction)!=null);
+            face.addProperty("fluid",level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Fluid.BLOCK,pos,direction)!=null);
+            face.addProperty("fe",level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Energy.BLOCK,pos,direction)!=null);
             face.addProperty("chemical",cn.blockforge.zhizi.compat.mekanism.ChemicalSupport.hasPort(level,pos,direction));
             face.addProperty("redstoneOutput",contact&&!level.getBlockState(pos).isAir());
             face.addProperty("redstoneInput", level.getSignal(pos, direction.getOpposite()));

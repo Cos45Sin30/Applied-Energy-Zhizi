@@ -1,0 +1,8 @@
+{
+  "model": {
+    "type": "ae2:status_indicator",
+    "active": "zhizi:part/dispatch_panel",
+    "powered": "zhizi:part/dispatch_panel",
+    "unpowered": "zhizi:part/dispatch_panel_offline"
+  }
+}

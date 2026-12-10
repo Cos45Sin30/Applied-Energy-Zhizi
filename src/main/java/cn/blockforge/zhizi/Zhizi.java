@@ -28,7 +28,7 @@ public final class Zhizi {
         // to IInWorldGridNodeHost.getGridNode(Direction), not this provider.
         event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST,
             ZhiziRegistries.DISPATCHER_BE.get(), (blockEntity, context) -> blockEntity);
-        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK,
+        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.Energy.BLOCK,
             ZhiziRegistries.DISPATCHER_BE.get(), (blockEntity, side) -> blockEntity.energyOutput(side));
         event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST,
             ZhiziRegistries.LOGIC_INTERFACE_BE.get(), (blockEntity, context) -> blockEntity);

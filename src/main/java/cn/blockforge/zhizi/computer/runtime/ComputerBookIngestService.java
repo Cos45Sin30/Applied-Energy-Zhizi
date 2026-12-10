@@ -23,7 +23,7 @@ public final class ComputerBookIngestService implements IngestService {
     }
     public static String fingerprint(ItemStack input, net.minecraft.core.HolderLookup.Provider registries) {
         try {
-            String nbt=input.copyWithCount(1).save(registries).toString();
+            String nbt=cn.blockforge.zhizi.persistence.CompoundTags.saveItem(input.copyWithCount(1), registries).toString();
             if (nbt.length()>256*1024) throw new IllegalArgumentException("book component bound");
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(nbt.getBytes(StandardCharsets.UTF_8)));
         } catch (NoSuchAlgorithmException e) { throw new IllegalStateException(e); }

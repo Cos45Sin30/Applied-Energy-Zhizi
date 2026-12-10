@@ -63,7 +63,7 @@ public final class DispatcherManagementMenu extends AbstractContainerMenu {
         addCardSlots();
         if (!wire.programmer()) {
             addUpgradeSlots();
-            if (cn.blockforge.zhizi.compat.sfm.SfmLabels.available()) addLabelGunSlot();
+            addLabelGunSlot();
         }
     }
     public DispatcherManagementMenu(int containerId,Inventory inventory,ServerPlayer player,ZhiziDeviceBlockEntity anchor){
@@ -80,7 +80,7 @@ public final class DispatcherManagementMenu extends AbstractContainerMenu {
         addCardSlots();
         if (!wire.programmer()) {
             addUpgradeSlots();
-            if (cn.blockforge.zhizi.compat.sfm.SfmLabels.available()) addLabelGunSlot();
+            addLabelGunSlot();
         }
     }
     private void addPlayerSlots(Inventory inventory){
@@ -174,6 +174,7 @@ public final class DispatcherManagementMenu extends AbstractContainerMenu {
 
     private void addLabelGunSlot() {
         addSlot(new net.minecraft.world.inventory.Slot(labelGun, 0, LABEL_GUN_X, LABEL_GUN_Y) {
+            @Override public boolean isActive() { return cn.blockforge.zhizi.compat.sfm.SfmLabels.labelGunAvailable(); }
             @Override public int getMaxStackSize() { return 1; }
             @Override public boolean mayPlace(ItemStack stack) {
                 return cn.blockforge.zhizi.compat.sfm.SfmLabels.isGun(stack)
@@ -226,7 +227,7 @@ public final class DispatcherManagementMenu extends AbstractContainerMenu {
         if(stack.getCount()==original.getCount())return ItemStack.EMPTY;
         slot.onTake(player,stack);return original;
     }
-    @Override public boolean stillValid(Player player){return owner==player && (service==null?player.level().isClientSide:service.stillValid());}
+    @Override public boolean stillValid(Player player){return owner==player && (service==null?player.level().isClientSide():service.stillValid());}
     @Override public void broadcastChanges(){
         if (service != null && !labelGun().isEmpty()) {
             var dispatcher = service.cardDispatcher(true);

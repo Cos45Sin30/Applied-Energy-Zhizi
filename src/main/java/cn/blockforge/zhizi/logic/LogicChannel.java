@@ -2,7 +2,7 @@ package cn.blockforge.zhizi.logic;
 
 import java.util.List;
 import java.util.Objects;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** A detector or subscriber attached to a single logical channel and device face. */
 public final class LogicChannel {
@@ -74,7 +74,7 @@ public final class LogicChannel {
             }) throw new IllegalArgumentException("LOGIC_TEST");
             if (mode != Mode.RESOURCE && !(mode == Mode.SAMPLE && test == Test.AMOUNT) && (resource != null || !marks.isEmpty() || !tags.isEmpty())
                 || marks.stream().anyMatch(mark -> !mark.supports(resource))
-                || tags.stream().anyMatch(tag -> tag.length() > 128 || ResourceLocation.tryParse(tag) == null)
+                || tags.stream().anyMatch(tag -> tag.length() > 128 || Identifier.tryParse(tag) == null)
                 || other != null && (other.endpointId() == null || mode == Mode.STATE || mode == Mode.ENVIRONMENT)
                 || test == Test.TIME && threshold >= 24000
                 || (test == Test.ACTIVE || test == Test.DESTROYED || test == Test.MINING

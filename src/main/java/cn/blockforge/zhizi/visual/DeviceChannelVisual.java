@@ -16,7 +16,7 @@ public final class DeviceChannelVisual {
         return node != null && (node.isPowered() || node.getUsedChannels() > 0);
     }
     public static void sync(BlockEntity be,boolean online){
-        var level=be.getLevel();if(level==null||level.isClientSide||be.isRemoved())return;
+        var level=be.getLevel();if(level==null||level.isClientSide()||be.isRemoved())return;
         var state = be.getBlockState();
         if (!state.hasProperty(ONLINE)) return;
         if (online || !state.getValue(ONLINE)) DARK_SINCE.remove(be);

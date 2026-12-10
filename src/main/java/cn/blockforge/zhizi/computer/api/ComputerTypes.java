@@ -2,7 +2,7 @@ package cn.blockforge.zhizi.computer.api;
 
 import com.mojang.serialization.Codec;
 import java.util.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** Immutable internal contract. No AE storage keys, quantities, or client classes. */
 public final class ComputerTypes {
@@ -12,12 +12,12 @@ public final class ComputerTypes {
     public record VolumeId(UUID value) { public VolumeId { Objects.requireNonNull(value); } }
     public record OperationId(UUID value) { public OperationId { Objects.requireNonNull(value); } }
     public record TaskId(UUID value) { public TaskId { Objects.requireNonNull(value); } }
-    public record DataTypeId(ResourceLocation value) {
-        public static final Codec<DataTypeId> CODEC = ResourceLocation.CODEC.xmap(DataTypeId::new, DataTypeId::value);
+    public record DataTypeId(Identifier value) {
+        public static final Codec<DataTypeId> CODEC = Identifier.CODEC.xmap(DataTypeId::new, DataTypeId::value);
         public DataTypeId { Objects.requireNonNull(value); }
     }
-    public record ProfileId(ResourceLocation value) {
-        public static final Codec<ProfileId> CODEC = ResourceLocation.CODEC.xmap(ProfileId::new, ProfileId::value);
+    public record ProfileId(Identifier value) {
+        public static final Codec<ProfileId> CODEC = Identifier.CODEC.xmap(ProfileId::new, ProfileId::value);
         public ProfileId { Objects.requireNonNull(value); }
     }
     public record Revision(long value) {
@@ -43,8 +43,8 @@ public final class ComputerTypes {
         public DataRef { Objects.requireNonNull(typeId); Objects.requireNonNull(revision); }
     }
     public record DataEntry(DataTypeId typeId, DataCategory category, String nameRef,
-            ResourceLocation iconRef, Revision revision, ResourceLocation sourceDefinition,
-            String payloadHash, ResourceLocation payloadRef, UUID owner) {
+            Identifier iconRef, Revision revision, Identifier sourceDefinition,
+            String payloadHash, Identifier payloadRef, UUID owner) {
         public DataEntry {
             Objects.requireNonNull(typeId); Objects.requireNonNull(category); Objects.requireNonNull(nameRef);
             Objects.requireNonNull(iconRef); Objects.requireNonNull(revision); Objects.requireNonNull(sourceDefinition);
@@ -83,7 +83,7 @@ public final class ComputerTypes {
         DataTypeId typeId(); String name(); List<DataRef> refs();
     }
     public record SoftwareDraft(DataTypeId typeId, String name, List<DataRef> refs,
-            Map<String, String> parameters, Set<ResourceLocation> requiredFeatures, int memoryRU) implements TypedDraft {
+            Map<String, String> parameters, Set<Identifier> requiredFeatures, int memoryRU) implements TypedDraft {
         public SoftwareDraft { refs = List.copyOf(refs); parameters = Map.copyOf(parameters); requiredFeatures = Set.copyOf(requiredFeatures); }
     }
     public record ScoreEvent(int tick, int channel, int note, int velocity, int duration) {}
@@ -91,7 +91,7 @@ public final class ComputerTypes {
             int beatsPerMinute, List<ScoreEvent> events) implements TypedDraft {
         public ScoreDraft { refs = List.copyOf(refs); events = List.copyOf(events); }
     }
-    public record LogicNode(int id, ResourceLocation operation, List<Integer> inputs, Optional<DataRef> reference) {
+    public record LogicNode(int id, Identifier operation, List<Integer> inputs, Optional<DataRef> reference) {
         public LogicNode { inputs = List.copyOf(inputs); Objects.requireNonNull(reference); }
     }
     public record LogicDraft(DataTypeId typeId, String name, List<DataRef> refs,

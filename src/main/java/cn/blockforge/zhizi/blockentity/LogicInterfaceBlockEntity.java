@@ -54,9 +54,9 @@ public final class LogicInterfaceBlockEntity extends ZhiziDeviceBlockEntity impl
             if(be instanceof appeng.api.parts.IPartHost || be instanceof ZhiziDeviceBlockEntity
                     || DownstreamPolicy.powerInfrastructure(be) || be instanceof appeng.blockentity.networking.ControllerBlockEntity)continue;
             var face=side.getOpposite();
-            if(state.isSignalSource() || state.is(net.minecraft.world.level.block.Blocks.REDSTONE_LAMP) || state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWERED) || (be!=null && !(be instanceof appeng.api.networking.IInWorldGridNodeHost)) || level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,pos,face)!=null
-                || level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,pos,face)!=null
-                || level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK,pos,face)!=null)next.add(face);
+            if(state.isSignalSource() || state.is(net.minecraft.world.level.block.Blocks.REDSTONE_LAMP) || state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWERED) || (be!=null && !(be instanceof appeng.api.networking.IInWorldGridNodeHost)) || level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK,pos,face)!=null
+                || level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Fluid.BLOCK,pos,face)!=null
+                || level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Energy.BLOCK,pos,face)!=null)next.add(face);
         }
         if(restorePlacementTarget) {
             var original=getBlockState().getValue(ZhiziDeviceBlock.FACING);
@@ -109,14 +109,14 @@ public final class LogicInterfaceBlockEntity extends ZhiziDeviceBlockEntity impl
     @Override protected void onServiceBudgetExceeded() { logic.onServiceBudgetExceeded(); }
     @Override public void setRemoved() { logic.revokeResourceLease();super.setRemoved(); }
     @Override public void onChunkUnloaded() { logic.revokeResourceLease();super.onChunkUnloaded(); }
-    @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider registries) {
-        super.saveAdditional(tag,registries);logic.save(tag);
+    @Override protected void saveFields(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveFields(tag, registries);logic.save(tag);
         if(!restorePlacementTarget)tag.putInt("targetSelectionVersion",1);
         if(chosenFace!=null)tag.putString("machineFace",chosenFace.getName());
     }
-    @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider registries) {
-        super.loadAdditional(tag,registries);logic.load(tag);
-        chosenFace=Direction.byName(tag.getString("machineFace"));
+    @Override protected void loadFields(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadFields(tag, registries);logic.load(tag);
+        chosenFace=Direction.byName(tag.getStringOr("machineFace", ""));
         restorePlacementTarget=chosenFace==null && !tag.contains("targetSelectionVersion");
     }
 }

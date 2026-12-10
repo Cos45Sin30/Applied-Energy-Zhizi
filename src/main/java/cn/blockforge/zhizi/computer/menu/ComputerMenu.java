@@ -104,6 +104,6 @@ public final class ComputerMenu extends AbstractContainerMenu {
         }else return ItemStack.EMPTY;
         broadcastChanges();return original;
     }
-    @Override public boolean stillValid(Player p){return !closed&&p==owner&&(anchor==null?p.level().isClientSide:p instanceof ServerPlayer s&&capturedAnchor()&&canOpen(s,anchor));}
+    @Override public boolean stillValid(Player p){return !closed&&p==owner&&(anchor==null?p.level().isClientSide():p instanceof ServerPlayer s&&capturedAnchor()&&canOpen(s,anchor));}
     @Override public void removed(Player p){closed=true;service.close();if(p instanceof ServerPlayer s){var budget=BUDGETS.get(s);if(budget!=null)budget.finish(pendingRequest);}super.removed(p);}
 }

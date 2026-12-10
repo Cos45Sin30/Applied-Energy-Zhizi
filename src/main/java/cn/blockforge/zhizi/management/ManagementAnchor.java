@@ -88,7 +88,7 @@ public final class ManagementAnchor {
     }
     public ManagementSession.Anchor sessionAnchor(){
         var kind=part!=null?ManagementSession.Kind.PANEL_PART:isPanel()?ManagementSession.Kind.PANEL:ManagementSession.Kind.LOCAL_DISPATCHER;
-        return new ManagementSession.Anchor(kind,level.dimension().location().toString(),pos.getX(),pos.getY(),pos.getZ(),instance,side);
+        return new ManagementSession.Anchor(kind,level.dimension().identifier().toString(),pos.getX(),pos.getY(),pos.getZ(),instance,side);
     }
     /** Part names/ACL are not routed through the position-unique legacy membership store. */
     public Optional<MembershipStore.DeviceRecord> descriptor(){

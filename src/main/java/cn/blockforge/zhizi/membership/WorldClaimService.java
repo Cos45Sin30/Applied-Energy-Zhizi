@@ -8,7 +8,7 @@ import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -24,13 +24,13 @@ public final class WorldClaimService implements ClaimService {
     private ServerPlayer actor(UUID id) {
         if(id==null)return null;
         var p=level.getServer().getPlayerList().getPlayer(id);
-        return p!=null && p.isAlive() && !p.isSpectator() && p.serverLevel()==level?p:null;
+        return p!=null && p.isAlive() && !p.isSpectator() && p.level()==level?p:null;
     }
     public WorldDevice loaded(UUID deviceId) {
         if(!data.writable())return null;
         var record=data.core().record(deviceId).orElse(null);
         if(record==null||record.removed()||record.quarantined())return null;
-        var dimension=level.getServer().getLevel(ResourceKey.create(Registries.DIMENSION,ResourceLocation.parse(record.dimension())));
+        var dimension=level.getServer().getLevel(ResourceKey.create(Registries.DIMENSION,Identifier.parse(record.dimension())));
         if(dimension!=level)return null;
         var pos=new BlockPos(record.x(),record.y(),record.z());
         if(!dimension.isLoaded(pos))return null;

@@ -8,15 +8,15 @@ modId = "${mod_id}"
 version = "${mod_version}"
 displayName = "${mod_name}"
 authors = "${mod_authors}"
-logoFile = "zhizi-logo.png"
+bannerFile = "zhizi-logo.png"
 displayURL = "https://github.com/Cos45Sin30/Applied-Energy-Zhizi"
 description = '''
 智子是 AE2 的自动化附属。用 ME 调配器、逻辑接口和逻辑调配面板按频道配置机器之间的资源流转和红石控制。频道与设备的布局参考 XNet。
-安装超级工厂管理器（SFM）后，可导入支持的脚本并使用标签枪绑定设备。
+智子内置 SFM 脚本导入、导出和设备标签编辑。安装兼容的超级工厂管理器后，还可使用其标签枪绑定设备。
 安装集成动力后，可合成逻辑集成面板，编写变量和规则并存入调配卡。
 
 Zhizi adds channel-based machine automation to AE2. Use an ME Dispatcher, Logic Interfaces and a Dispatch Panel to route resources and control redstone. The device-and-channel layout draws on XNet.
-With Super Factory Manager installed, import supported scripts and bind devices with a Label Gun.
+Zhizi can import and export supported SFM scripts and edit device labels on its own. Install a compatible Super Factory Manager version to also bind devices with its Label Gun.
 With Integrated Dynamics installed, craft the Logic Integration Panel and encode variables and rules on Dispatch Cards.
 '''
 
@@ -43,6 +43,13 @@ side = "BOTH"
 [[dependencies.${mod_id}]]
 modId = "ae2"
 type = "required"
-versionRange = "[19.2.20]"
+versionRange = "[${ae2_version}]"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "guideme"
+type = "required"
+versionRange = "[${guideme_version},)"
 ordering = "AFTER"
 side = "BOTH"

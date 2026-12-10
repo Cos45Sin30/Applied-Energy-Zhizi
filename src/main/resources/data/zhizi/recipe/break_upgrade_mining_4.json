@@ -1,15 +1,9 @@
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    {
-      "item": "minecraft:diamond_pickaxe"
-    },
-    {
-      "item": "zhizi:break_upgrade_mining_3"
-    },
-    {
-      "item": "ae2:calculation_processor"
-    }
+    "minecraft:diamond_pickaxe",
+    "zhizi:break_upgrade_mining_3",
+    "ae2:calculation_processor"
   ],
   "result": {
     "id": "zhizi:break_upgrade_mining_4",

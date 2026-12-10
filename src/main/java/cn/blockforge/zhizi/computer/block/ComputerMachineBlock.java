@@ -18,7 +18,7 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /** Shared placement/menu shell for all eight blocks; no dispatcher inheritance. */
 public final class ComputerMachineBlock extends Block implements EntityBlock {
-    public static final DirectionProperty FACING = BlockStateProperties.FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
     private final ComputerMachineKind kind;
     public ComputerMachineBlock(Properties properties, ComputerMachineKind kind) {
         super(properties); this.kind = kind;
@@ -33,26 +33,22 @@ public final class ComputerMachineBlock extends Block implements EntityBlock {
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new ComputerDeviceBlockEntity(pos, state); }
     @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (!level.isClientSide && placer instanceof Player player && level.getBlockEntity(pos) instanceof ComputerDeviceBlockEntity be) {
+        if (!level.isClientSide() && placer instanceof Player player && level.getBlockEntity(pos) instanceof ComputerDeviceBlockEntity be) {
             be.placedBy(player); be.recoverFromStack(player, stack);
         }
     }
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (level.isClientSide) return InteractionResult.SUCCESS;
+        if (level.isClientSide()) return InteractionResult.SUCCESS;
         if (player instanceof ServerPlayer server && level.getBlockEntity(pos) instanceof ComputerDeviceBlockEntity be)
             ComputerMenu.open(server, be);
         return InteractionResult.CONSUME;
     }
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide ? null : (world, pos, current, entity) -> {
+        return level.isClientSide() ? null : (world, pos, current, entity) -> {
             if (entity instanceof ComputerDeviceBlockEntity be) be.serverTick();
         };
     }
-    @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
-        if (!state.is(next.getBlock()) && !level.isClientSide && level.getBlockEntity(pos) instanceof ComputerDeviceBlockEntity be)
-            be.reliableRemoval();
-        super.onRemove(state, level, pos, next, moving);
-    }
+
     @Override protected java.util.List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder params) {
         var drops = super.getDrops(state, params);
         var entity = params.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY);

@@ -1,5 +1,21 @@
 # 更新记录 / Changelog
 
+## 26.3.1
+
+### 中文
+
+- 迁移到 Minecraft 26.3 与 Java 25。需安装 NeoForge、AE2 26.3.3-alpha 与 GuideME 26.3.7-alpha 或符合元数据要求的更新版。
+- 调配面板内置受支持的 SFM 脚本导入、导出和设备标签编辑。安装集成动力可解锁逻辑集成面板配方。
+- 修正调配器正面、顶面和背面的贴图异常、方块物品名称、备忘录重复字符计数，以及 NeoForge 横幅弃用警告。
+- 已知问题：JEI 偶尔在打开调配面板时报告零尺寸。此构建的化学品调配未启用，旧世界升级兼容尚未验证。
+
+### English
+
+- Ported to Minecraft 26.3 and Java 25. Requires NeoForge, AE2 26.3.3-alpha, and GuideME 26.3.7-alpha or a newer version accepted by the dependency metadata.
+- The Dispatch Panel handles supported SFM script imports, exports, and device label editing directly. Integrated Dynamics unlocks the Logic Integration Panel recipe.
+- Corrected dispatcher face textures, block item names, duplicate memo character counts, and the NeoForge banner warning.
+- Known issues: JEI can report zero dimensions while the Dispatch Panel opens. Chemical routing is unavailable in this build. Upgrading existing worlds has yet to be verified.
+
 ## 0.1.1 — 2026-12-09
 
 - Minecraft 1.21.1 的 NeoForge 依赖改为 `[21.1.169,21.2)`，修复 21.1.247 等补丁版本被拦截的问题。最低版本依据必需前置 AE2 19.2.20 的要求。

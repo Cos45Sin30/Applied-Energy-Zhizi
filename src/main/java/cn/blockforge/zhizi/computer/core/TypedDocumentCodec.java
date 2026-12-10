@@ -4,24 +4,24 @@ import static cn.blockforge.zhizi.computer.api.ComputerTypes.*;
 import static cn.blockforge.zhizi.computer.menu.ComputerJson.*;
 import com.google.gson.*;
 import java.util.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** Explicit scalar document schema. Logic is a finite boolean DAG, never source code. */
 public final class TypedDocumentCodec {
     private TypedDocumentCodec() {}
-    public static DataRef ref(JsonObject o){keys(o,"type","revision");return new DataRef(new DataTypeId(ResourceLocation.parse(string(o,"type",240))),new Revision(number(o,"revision",1,Long.MAX_VALUE)));}
+    public static DataRef ref(JsonObject o){keys(o,"type","revision");return new DataRef(new DataTypeId(Identifier.parse(string(o,"type",240))),new Revision(number(o,"revision",1,Long.MAX_VALUE)));}
     public static JsonObject ref(DataRef r){var o=new JsonObject();o.addProperty("type",r.typeId().value().toString());o.addProperty("revision",r.revision().value());return o;}
     public static TypedDraft decode(JsonObject o){
-        String mode=string(o,"mode",16);var type=new DataTypeId(ResourceLocation.parse(string(o,"type",240)));String name=string(o,"name",80);
+        String mode=string(o,"mode",16);var type=new DataTypeId(Identifier.parse(string(o,"type",240)));String name=string(o,"name",80);
         var refs=new ArrayList<DataRef>();for(var r:array(o,"refs",32))refs.add(ref(r.getAsJsonObject()));
         return switch(mode){
             case "SOFTWARE" -> {keys(o,"mode","type","name","refs","parameters","features","ru");var parameters=new TreeMap<String,String>();var p=o.getAsJsonObject("parameters");if(p==null||p.size()>16)throw new IllegalArgumentException("PARAMETERS");
-                for(var e:p.entrySet())parameters.put(checked(e.getKey(),32),string(p,e.getKey(),128));var features=new HashSet<ResourceLocation>();for(var f:array(o,"features",16))features.add(ResourceLocation.parse(checked(f.getAsString(),128)));
+                for(var e:p.entrySet())parameters.put(checked(e.getKey(),32),string(p,e.getKey(),128));var features=new HashSet<Identifier>();for(var f:array(o,"features",16))features.add(Identifier.parse(checked(f.getAsString(),128)));
                 yield new SoftwareDraft(type,name,refs,parameters,features,(int)number(o,"ru",1,256));}
             case "SCORE" -> {keys(o,"mode","type","name","refs","bpm","events");var events=new ArrayList<ScoreEvent>();for(var e:array(o,"events",128)){var n=e.getAsJsonObject();keys(n,"tick","channel","note","velocity","duration");events.add(new ScoreEvent((int)number(n,"tick",0,72000),(int)number(n,"channel",0,15),(int)number(n,"note",0,127),(int)number(n,"velocity",1,127),(int)number(n,"duration",1,1200)));}
                 yield new ScoreDraft(type,name,refs,(int)number(o,"bpm",20,300),events);}
             case "LOGIC" -> {keys(o,"mode","type","name","refs","nodes");var nodes=new ArrayList<LogicNode>();for(var e:array(o,"nodes",64)){var n=e.getAsJsonObject();keys(n,"id","op","inputs","ref");var inputs=new ArrayList<Integer>();for(var i:array(n,"inputs",2)){var v=new JsonObject();v.add("i",i);inputs.add((int)number(v,"i",0,63));}
-                nodes.add(new LogicNode((int)number(n,"id",0,63),ResourceLocation.parse(string(n,"op",80)),inputs,n.has("ref")?Optional.of(ref(n.getAsJsonObject("ref"))):Optional.empty()));}
+                nodes.add(new LogicNode((int)number(n,"id",0,63),Identifier.parse(string(n,"op",80)),inputs,n.has("ref")?Optional.of(ref(n.getAsJsonObject("ref"))):Optional.empty()));}
                 yield new LogicDraft(type,name,refs,nodes);}
             default -> throw new IllegalArgumentException("MODE");
         };

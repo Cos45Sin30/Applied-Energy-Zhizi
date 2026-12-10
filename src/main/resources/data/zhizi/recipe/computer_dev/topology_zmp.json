@@ -8,18 +8,10 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "zhizi:topology_dp"
-    },
-    {
-      "item": "limitism:tungsten_steel_plate"
-    },
-    {
-      "item": "ae2:engineering_processor"
-    },
-    {
-      "item": "limitism:coil"
-    }
+    "zhizi:topology_dp",
+    "limitism:tungsten_steel_plate",
+    "ae2:engineering_processor",
+    "limitism:coil"
   ],
   "result": {
     "id": "zhizi:topology_zmp",

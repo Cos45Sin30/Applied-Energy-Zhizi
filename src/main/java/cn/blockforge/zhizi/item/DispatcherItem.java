@@ -14,11 +14,11 @@ public final class DispatcherItem extends BlockItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
+    public void appendHoverText(ItemStack stack, TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, context, display, tooltip, flag);
         if (net.neoforged.fml.ModList.get().isLoaded("extendedae_plus")) {
-            tooltip.add(Component.translatable("tooltip.zhizi.dispatcher.wireless_frequency").withStyle(ChatFormatting.YELLOW));
-            tooltip.add(Component.translatable("tooltip.zhizi.dispatcher.wireless_pair").withStyle(ChatFormatting.GRAY));
+            tooltip.accept(Component.translatable("tooltip.zhizi.dispatcher.wireless_frequency").withStyle(ChatFormatting.YELLOW));
+            tooltip.accept(Component.translatable("tooltip.zhizi.dispatcher.wireless_pair").withStyle(ChatFormatting.GRAY));
         }
     }
 }

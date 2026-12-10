@@ -15,7 +15,7 @@ import cn.blockforge.zhizi.search.PinyinSearch;
 import java.util.*;
 import java.util.function.Consumer;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 
@@ -141,7 +141,7 @@ public final class ComputerAuthority implements ComputerWorldService.Authority, 
         return store().unmount(host.hostId(), volume.volumeId().value()) == ComputerStore.Code.OK;
     }
     private VolumeReference reference(ComputerStore.Volume v) {
-        return new VolumeReference(new VolumeId(v.id()), new ProfileId(ResourceLocation.parse(v.profile())), v.generation());
+        return new VolumeReference(new VolumeId(v.id()), new ProfileId(Identifier.parse(v.profile())), v.generation());
     }
     private void syncHardware(ComputerDeviceBlockEntity host) {
         if (configured.getOrDefault(host.registration(), -1L) == host.hardwareRevision()) return;
@@ -275,7 +275,7 @@ public final class ComputerAuthority implements ComputerWorldService.Authority, 
         if (check(proof) != ResultCode.OK) throw new IllegalStateException("fresh proof required");
         return store().inventory(proof.computerId().value());
     }
-    public record HardwareSnapshot(int inferenceCompute, int memoryRU, int scoreLimit, Set<ResourceLocation> features,
+    public record HardwareSnapshot(int inferenceCompute, int memoryRU, int scoreLimit, Set<Identifier> features,
             long configurationRevision, boolean fixed) {}
     public HardwareSnapshot hardwareSnapshot(NetworkProof proof) {
         var inventory = volumeInventory(proof); var host = physicalHost(proof.hostRegistration()); int scoreLimit = 0;
@@ -286,7 +286,7 @@ public final class ComputerAuthority implements ComputerWorldService.Authority, 
             var p = profile(host.physicalInventory().getItem(6)); if (p.isPresent()) scoreLimit = p.get().scoreLimit();
         }
         return new HardwareSnapshot(inventory.compute(), inventory.memoryRU(), scoreLimit,
-                inventory.features().stream().map(ResourceLocation::parse).collect(java.util.stream.Collectors.toUnmodifiableSet()),
+                inventory.features().stream().map(Identifier::parse).collect(java.util.stream.Collectors.toUnmodifiableSet()),
                 host.hardwareRevision(), host.machineKind().fixedHardware());
     }
     public boolean catalogHas(NetworkProof proof, DataTypeId type) {
@@ -362,7 +362,7 @@ public final class ComputerAuthority implements ComputerWorldService.Authority, 
         if (draft instanceof SoftwareDraft software && !hardware.features().containsAll(software.requiredFeatures()))
             return Result.refused(ResultCode.INVALID_PROFILE);
         if (draft instanceof ScoreDraft score && (score.events().size() > hardware.scoreLimit()
-                || !hardware.features().contains(ResourceLocation.parse("zhizi:score")))) return Result.refused(ResultCode.INVALID_PROFILE);
+                || !hardware.features().contains(Identifier.parse("zhizi:score")))) return Result.refused(ResultCode.INVALID_PROFILE);
         int ru = draft instanceof SoftwareDraft software ? software.memoryRU() : 1;
         if (ru <= 0) return Result.refused(ResultCode.INVALID_COMMAND);
         long duration = draft instanceof SoftwareDraft software ? Long.parseLong(software.parameters().getOrDefault("duration","200"))
@@ -472,10 +472,10 @@ public final class ComputerAuthority implements ComputerWorldService.Authority, 
                 e.sourceDefinition().toString(), e.payloadHash(), e.payloadRef().toString(), e.owner());
     }
     private static DataEntry entry(ComputerStore.Entry e) {
-        return new DataEntry(new DataTypeId(ResourceLocation.parse(e.type())), DataCategory.valueOf(e.category()), e.name(), ResourceLocation.parse(e.icon()),
-                new Revision(e.revision()), ResourceLocation.parse(e.source()), e.hash(), ResourceLocation.parse(e.payload()), e.owner());
+        return new DataEntry(new DataTypeId(Identifier.parse(e.type())), DataCategory.valueOf(e.category()), e.name(), Identifier.parse(e.icon()),
+                new Revision(e.revision()), Identifier.parse(e.source()), e.hash(), Identifier.parse(e.payload()), e.owner());
     }
     private static TaskSnapshot task(ComputerStore.Task t) {
-        return new TaskSnapshot(new TaskId(t.id()), new DataTypeId(ResourceLocation.parse(t.type())), TaskState.valueOf(t.state()), t.ru(), t.work());
+        return new TaskSnapshot(new TaskId(t.id()), new DataTypeId(Identifier.parse(t.type())), TaskState.valueOf(t.state()), t.ru(), t.work());
     }
 }

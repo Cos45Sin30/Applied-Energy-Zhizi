@@ -19,10 +19,10 @@ public final class PanelPartItem extends Item implements IPartItem<PanelPart> {
     @Override public Class<PanelPart> getPartClass() { return PanelPart.class; }
     @Override public PanelPart createPart() { return new PanelPart(this); }
     @Override public InteractionResult useOn(UseOnContext context) { return PartHelper.usePartItem(context); }
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, java.util.List<Component> tooltip,
+    @Override public void appendHoverText(ItemStack stack, TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltip,
             net.minecraft.world.item.TooltipFlag flag) {
         if (kind == PanelPart.Kind.INTEGRATION)
-            tooltip.add(Component.translatable("item.zhizi.logic_integration_panel.recipe").withStyle(net.minecraft.ChatFormatting.GRAY));
+            tooltip.accept(Component.translatable("item.zhizi.logic_integration_panel.recipe").withStyle(net.minecraft.ChatFormatting.GRAY));
     }
     @Override public Component getName(ItemStack stack) {
         return Component.translatable(switch (kind) {

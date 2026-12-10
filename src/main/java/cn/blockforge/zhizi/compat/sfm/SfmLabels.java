@@ -5,25 +5,28 @@ import cn.blockforge.zhizi.blockentity.LogicEndpoint;
 import cn.blockforge.zhizi.management.AccessPolicy;
 import cn.blockforge.zhizi.membership.ZhiziMembershipSavedData;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 @EventBusSubscriber(modid="zhizi")
 public final class SfmLabels {
-    private static final ResourceLocation GUN = ResourceLocation.parse("sfm:labelgun");
-    private static final ResourceLocation ACTIVE_LABEL = ResourceLocation.parse("sfm:active_label");
+    private static final Identifier GUN = Identifier.parse("sfm:labelgun");
+    private static final Identifier ACTIVE_LABEL = Identifier.parse("sfm:active_label");
     private SfmLabels() {}
 
-    public static boolean available() { return ModList.get() != null && ModList.get().isLoaded("sfm"); }
+    public static boolean available() { return true; }
+
+    public static boolean labelGunAvailable() {
+        return BuiltInRegistries.ITEM.containsKey(GUN);
+    }
 
     public static boolean canEdit(ServerPlayer player, LogicEndpoint endpoint) {
         var actor = player.getUUID();
-        var data = ZhiziMembershipSavedData.get(player.serverLevel());
+        var data = ZhiziMembershipSavedData.get(player.level());
         return endpoint.ownerId().filter(actor::equals).isPresent()
             || data.writable() && data.access().allowed(actor, endpoint.instanceId(), AccessPolicy.Permission.EDIT);
     }
@@ -37,7 +40,7 @@ public final class SfmLabels {
     }
 
     public static boolean isGun(net.minecraft.world.item.ItemStack stack) {
-        return available() && GUN.equals(BuiltInRegistries.ITEM.getKey(stack.getItem()));
+        return GUN.equals(BuiltInRegistries.ITEM.getKey(stack.getItem()));
     }
 
     public static void exportNames(net.minecraft.world.item.ItemStack gun, java.util.List<String> labels) {
@@ -53,7 +56,7 @@ public final class SfmLabels {
                 for (var label : missing) add.invoke(copy, label);
                 type.getMethod("save", net.minecraft.world.item.ItemStack.class).invoke(copy, gun);
             }
-            var component = BuiltInRegistries.DATA_COMPONENT_TYPE.get(ACTIVE_LABEL);
+            var component = BuiltInRegistries.DATA_COMPONENT_TYPE.getValue(ACTIVE_LABEL);
             if (component != null && gun.get(component) == null)
                 gun.getItem().getClass().getMethod("setActiveLabel", net.minecraft.world.item.ItemStack.class, String.class)
                     .invoke(null, gun, labels.getFirst());
@@ -102,10 +105,10 @@ public final class SfmLabels {
         try {
             var sender = context.getClass().getMethod("sender").invoke(context);
             if (!(sender instanceof ServerPlayer player) || player.isSpectator()) return;
-            var level = player.serverLevel();
+            var level = player.level();
             if (!level.getServer().isSameThread()) return;
             var pos = (net.minecraft.core.BlockPos) packet.getClass().getMethod("pos").invoke(packet);
-            if (!level.isLoaded(pos) || player.distanceToSqr(pos.getCenter()) > 64) return;
+            if (!level.isLoaded(pos) || player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos)) > 64) return;
             var hand = (net.minecraft.world.InteractionHand) packet.getClass().getMethod("hand").invoke(packet);
             var after = player.getItemInHand(hand);
             if (!isGun(after) || net.minecraft.world.item.ItemStack.isSameItemSameComponents(before, after)) return;
@@ -153,7 +156,7 @@ public final class SfmLabels {
 
     private static void syncTarget(ServerPlayer player, net.minecraft.core.BlockPos pos,
             java.util.Set<?> added, java.util.Set<?> removed) {
-        var level = player.serverLevel();
+        var level = player.level();
         var data = ZhiziMembershipSavedData.get(level);
         if (!data.writable()) return;
         var claims = new cn.blockforge.zhizi.membership.WorldClaimService(level);
@@ -192,14 +195,13 @@ public final class SfmLabels {
 
     @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGHEST)
     public static void onLabelGun(PlayerInteractEvent.RightClickBlock event) {
-        if (!available()) return;
         boolean gun = GUN.equals(BuiltInRegistries.ITEM.getKey(event.getItemStack().getItem()));
         boolean emptyHand = event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND && event.getItemStack().isEmpty();
         if (!gun && !emptyHand || event.getEntity().isSpectator()) return;
         var block = event.getLevel().getBlockEntity(event.getPos());
         if (gun && block instanceof cn.blockforge.zhizi.blockentity.DispatcherBlockEntity dispatcher) {
             event.setCanceled(true);
-            event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
+            event.setCancellationResult(InteractionResult.SUCCESS);
             if (event.getEntity() instanceof ServerPlayer player) copyToDispatcher(player, dispatcher, event.getItemStack());
             return;
         }
@@ -212,13 +214,13 @@ public final class SfmLabels {
         }
         if (endpoint == null || endpoint.isRemoved()) return;
         event.setCanceled(true);
-        event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
+        event.setCancellationResult(InteractionResult.SUCCESS);
         if (!(event.getEntity() instanceof ServerPlayer player) || !canEdit(player, endpoint)) return;
         if (!gun) {
             cn.blockforge.zhizi.menu.SfmLabelMenu.open(player, endpoint);
             return;
         }
-        var component = BuiltInRegistries.DATA_COMPONENT_TYPE.get(ACTIVE_LABEL);
+        var component = BuiltInRegistries.DATA_COMPONENT_TYPE.getValue(ACTIVE_LABEL);
         Object value = component == null ? null : event.getItemStack().get(component);
         if (!(value instanceof String label) || label.isBlank()) {
             cn.blockforge.zhizi.menu.SfmLabelMenu.open(player, endpoint);
@@ -228,15 +230,15 @@ public final class SfmLabels {
             endpoint.logic().editSfmLabel(label, false);
             refreshEndpoint(player, endpoint);
             clearExternalCopy(event.getItemStack(), event.getPos(), label);
-            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.zhizi.sfm_label", label), true);
+            cn.blockforge.zhizi.persistence.CompoundTags.playerMessage(player, net.minecraft.network.chat.Component.translatable("message.zhizi.sfm_label", label), true);
         } catch (IllegalArgumentException ignored) {
-            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.zhizi.sfm_label_invalid"), true);
+            cn.blockforge.zhizi.persistence.CompoundTags.playerMessage(player, net.minecraft.network.chat.Component.translatable("message.zhizi.sfm_label_invalid"), true);
         }
     }
 
     private static void copyToDispatcher(ServerPlayer player, cn.blockforge.zhizi.blockentity.DispatcherBlockEntity dispatcher,
                                          net.minecraft.world.item.ItemStack gun) {
-        var level = player.serverLevel();
+        var level = player.level();
         var data = ZhiziMembershipSavedData.get(level);
         if (!data.writable() || !data.access().allowed(player.getUUID(), dispatcher.instanceId(), AccessPolicy.Permission.EDIT)) return;
         try {
@@ -259,14 +261,14 @@ public final class SfmLabels {
                 coordinateCount += points.size();
             }
             dispatcher.importSfmPositions(player.getUUID(), positions);
-            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.zhizi.sfm_gun_import", coordinateCount), true);
+            cn.blockforge.zhizi.persistence.CompoundTags.playerMessage(player, net.minecraft.network.chat.Component.translatable("message.zhizi.sfm_gun_import", coordinateCount), true);
         } catch (ReflectiveOperationException | LinkageError | IllegalArgumentException invalid) {
-            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.zhizi.sfm_gun_import_failed"), true);
+            cn.blockforge.zhizi.persistence.CompoundTags.playerMessage(player, net.minecraft.network.chat.Component.translatable("message.zhizi.sfm_gun_import_failed"), true);
         }
     }
 
     public static void refreshEndpoint(ServerPlayer player, LogicEndpoint endpoint) {
-        var claims = new cn.blockforge.zhizi.membership.WorldClaimService(player.serverLevel());
+        var claims = new cn.blockforge.zhizi.membership.WorldClaimService(player.level());
         if (endpoint.ownerClaim().isPresent()
             && claims.loaded(endpoint.ownerClaim().orElseThrow()) instanceof cn.blockforge.zhizi.blockentity.DispatcherBlockEntity dispatcher)
             dispatcher.scheduleSfmRefresh(player.getUUID());

@@ -208,7 +208,7 @@ final class LogicChannelRuntime {
             }));
             default -> {
                 if (!block.isAir() || endpoint.targetFace() != Direction.DOWN) yield OptionalLong.empty();
-                long time = Math.floorMod(level.getDayTime(), 24000L);
+                long time = Math.floorMod(level.getOverworldClockTime(), 24000L);
                 boolean rain = level.isRainingAt(position);
                 yield switch (detector.test()) {
                     case TIME -> OptionalLong.of(time);

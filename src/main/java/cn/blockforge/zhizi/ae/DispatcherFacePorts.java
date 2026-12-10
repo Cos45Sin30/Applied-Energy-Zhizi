@@ -124,7 +124,7 @@ public final class DispatcherFacePorts {
         if(port.role==NodeRole.PRIMARY)managed.setFlags(GridFlags.REQUIRE_CHANNEL);else managed.setFlags();
         if(host.ownerId().isPresent() && host.getLevel() instanceof ServerLevel server)
             managed.setOwningPlayerId(IPlayerRegistry.getMapping(server).getPlayerId(host.ownerId().orElseThrow()));
-        managed.loadFromNBT(port.saved);
+        cn.blockforge.zhizi.persistence.CompoundTags.loadNode(managed, port.saved);
         return managed;
     }
     public void firstTick() {
@@ -226,14 +226,14 @@ public final class DispatcherFacePorts {
     private void rebuild(Port port,long now) {
         if(port.pending==null || !InterfaceConnectionMode.rebuildDue(port.lastRebuild,now,ExecutionLimits.MODE_REBUILD_INTERVAL)
             || !rebuildBudget.getAsBoolean())return;
-        port.managed.saveToNBT(port.saved);var old=port.managed;port.managed=null;old.destroy();
+        cn.blockforge.zhizi.persistence.CompoundTags.saveNode(port.managed, port.saved);var old=port.managed;port.managed=null;old.destroy();
         port.role=port.pending;port.pending=null;port.lastRebuild=now;
         port.candidate=Long.MIN_VALUE;port.since=Long.MIN_VALUE;port.recreateAt=now+1;changed(true);
     }
     public void destroy() {
         generation++;scheduled=false;
         for(var port:ports.values()) {
-            if(port.managed!=null){port.managed.saveToNBT(port.saved);var old=port.managed;port.managed=null;old.destroy();}
+            if(port.managed!=null){cn.blockforge.zhizi.persistence.CompoundTags.saveNode(port.managed, port.saved);var old=port.managed;port.managed=null;old.destroy();}
             port.pending=null;port.withdrawn=false;port.recreateAt=Long.MAX_VALUE;port.since=Long.MIN_VALUE;
             port.observedGrid=null;port.lastObservation=Long.MIN_VALUE;
         }
@@ -242,15 +242,15 @@ public final class DispatcherFacePorts {
     public void save(CompoundTag tag) {
         var faces=new CompoundTag();
         for(var port:ports.values()) {
-            if(port.managed!=null)port.managed.saveToNBT(port.saved);
+            if(port.managed!=null)cn.blockforge.zhizi.persistence.CompoundTags.saveNode(port.managed, port.saved);
             faces.put(port.face.getSerializedName(),port.saved.copy());
         }
         tag.putInt("facesVersion",1);tag.put("faceNodes",faces);tag.putLong("faceShortPairs",shortPairs);
     }
     public void load(CompoundTag tag) {
-        destroy();shortPairs=tag.getLong("faceShortPairs");var faces=tag.getCompound("faceNodes");
+        destroy();shortPairs=tag.getLongOr("faceShortPairs", 0L);var faces=tag.getCompoundOrEmpty("faceNodes");
         for(var port:ports.values()) {
-            port.saved=faces.getCompound(port.face.getSerializedName()).copy();
+            port.saved=faces.getCompoundOrEmpty(port.face.getSerializedName()).copy();
             // Reload starts counted; persisted role never grants a channel exemption.
             port.role=NodeRole.PRIMARY;port.lastRebuild=Long.MIN_VALUE;
         }

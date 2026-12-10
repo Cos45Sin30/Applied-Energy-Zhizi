@@ -18,4 +18,4 @@ Redstone output is emitted from the contact face. A direct redstone channel rela
 
 ## SFM labels
 
-With SFM installed, right-click a logic interface with an empty hand to view, search, add, or remove its labels. Use the Label Gun on an interface to store its active label. If the gun already holds the same label for that position, the entry moves into the interface. You can also select saved script labels in the panel's device editor.
+Right-click a logic interface with an empty hand to view, search, add, or remove its labels. If SFM is installed, use its Label Gun on an interface to store the active label. If the gun already holds the same label for that position, the entry moves into the interface. You can also select saved script labels in the panel's device editor.

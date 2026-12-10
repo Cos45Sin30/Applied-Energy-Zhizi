@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** Builds a document from references that the server resolved in the selected data network. */
 public final class ComputerComposition {
@@ -71,7 +71,7 @@ public final class ComputerComposition {
         for (var input : inputs) if (input.document() instanceof SoftwareDraft software) sources.add(software);
         long duration = 0;
         int memory = 0;
-        Set<ResourceLocation> features = new HashSet<>();
+        Set<Identifier> features = new HashSet<>();
         for (var source : sources) {
             duration += Integer.parseInt(source.parameters().getOrDefault("duration", "200"));
             memory += source.memoryRU();
@@ -128,11 +128,11 @@ public final class ComputerComposition {
             if (input.document() instanceof LogicDraft part) operand = importNodes(nodes, part);
             else {
                 operand = nodes.size();
-                nodes.add(new LogicNode(operand, ResourceLocation.parse("zhizi:dataref"), List.of(), Optional.of(input.reference())));
+                nodes.add(new LogicNode(operand, Identifier.parse("zhizi:dataref"), List.of(), Optional.of(input.reference())));
             }
             if (result == -1) result = operand;
             else {
-                nodes.add(new LogicNode(nodes.size(), ResourceLocation.parse("zhizi:and"), List.of(result, operand), Optional.empty()));
+                nodes.add(new LogicNode(nodes.size(), Identifier.parse("zhizi:and"), List.of(result, operand), Optional.empty()));
                 result = nodes.size() - 1;
             }
             if (nodes.size() > 64) throw new IllegalArgumentException("NODE_LIMIT");

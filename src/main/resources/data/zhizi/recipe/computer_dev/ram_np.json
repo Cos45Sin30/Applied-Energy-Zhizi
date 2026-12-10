@@ -12,18 +12,10 @@
     "WCW"
   ],
   "key": {
-    "Q": {
-      "item": "ae2:certus_quartz_crystal"
-    },
-    "P": {
-      "item": "limitism:steel_plate"
-    },
-    "W": {
-      "item": "limitism:copper_wire"
-    },
-    "C": {
-      "item": "limitism:coil"
-    }
+    "Q": "ae2:certus_quartz_crystal",
+    "P": "limitism:steel_plate",
+    "W": "limitism:copper_wire",
+    "C": "limitism:coil"
   },
   "result": {
     "id": "zhizi:ram_np",

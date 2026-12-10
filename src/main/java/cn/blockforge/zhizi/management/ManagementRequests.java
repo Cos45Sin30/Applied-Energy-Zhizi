@@ -25,19 +25,19 @@ public final class ManagementRequests {
         final Consumer<ManagementSnapshot> observer;
         final long admittedMillis=System.nanoTime()/1_000_000L;
         Pending(ServerPlayer player,DispatcherManagementMenu menu,ManagementRequest request,Consumer<ManagementSnapshot> observer){
-            this.player=new WeakReference<>(player);this.menu=new WeakReference<>(menu);level=player.serverLevel();this.request=request;this.observer=observer;
+            this.player=new WeakReference<>(player);this.menu=new WeakReference<>(menu);level=player.level();this.request=request;this.observer=observer;
         }
     }
     public static boolean submit(ServerPlayer player,DispatcherManagementMenu menu,ManagementRequest request,Consumer<ManagementSnapshot> observer){
-        if(!player.serverLevel().getServer().isSameThread() || player.containerMenu!=menu || menu.serverService()==null || request==null)return false;
+        if(!player.level().getServer().isSameThread() || player.containerMenu!=menu || menu.serverService()==null || request==null)return false;
         request.encode(); // Direct Java callers observe the same total byte/collection/string boundary as wire callers.
-        var data=ManagementSavedData.get(player.serverLevel());
+        var data=ManagementSavedData.get(player.level());
         if(data.pendingRequests.containsKey(player.getUUID()) || data.pendingRequests.size()>=256)return false;
         if(!menu.serverService().reserve(request))return false;
         data.pendingRequests.put(player.getUUID(),new Pending(player,menu,request,observer));return true;
     }
     public static void cancel(ServerPlayer player,DispatcherManagementMenu menu){
-        var data=ManagementSavedData.get(player.serverLevel());var pending=data.pendingRequests.get(player.getUUID());
+        var data=ManagementSavedData.get(player.level());var pending=data.pendingRequests.get(player.getUUID());
         if(pending!=null && pending.menu.get()==menu)data.pendingRequests.remove(player.getUUID());
     }
     public static void queueSfmRefresh(ServerLevel level, DispatcherBlockEntity dispatcher) {
@@ -63,7 +63,7 @@ public final class ManagementRequests {
         refreshSfmRoutes(level, data);
         for(var entry:List.copyOf(data.pendingRequests.entrySet())){
             var pending=entry.getValue();var player=pending.player.get();var menu=pending.menu.get();
-            if(player==null || menu==null || player.containerMenu!=menu || player.serverLevel()!=pending.level || now-pending.admittedMillis>2000){
+            if(player==null || menu==null || player.containerMenu!=menu || player.level()!=pending.level || now-pending.admittedMillis>2000){
                 data.pendingRequests.remove(entry.getKey(),pending);continue;
             }
             if(pending.level!=level || processed>=64)continue;

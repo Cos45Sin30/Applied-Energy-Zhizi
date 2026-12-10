@@ -2,7 +2,7 @@ package cn.blockforge.zhizi.logic;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public record ResourceFilter(List<Group> groups, List<String> legacyIds) {
     public static final int MAX_GROUPS = 5;
@@ -22,7 +22,7 @@ public record ResourceFilter(List<Group> groups, List<String> legacyIds) {
         public boolean empty() { return mark == null && selector.isEmpty() && excludedTag.isEmpty(); }
 
         private static void validate(String id) {
-            if (id.isEmpty() || id.length() > 128 || ResourceLocation.tryParse(id) == null)
+            if (id.isEmpty() || id.length() > 128 || Identifier.tryParse(id) == null)
                 throw new IllegalArgumentException("RESOURCE_FILTER");
         }
     }

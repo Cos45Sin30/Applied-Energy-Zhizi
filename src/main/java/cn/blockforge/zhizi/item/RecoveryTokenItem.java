@@ -19,24 +19,24 @@ public final class RecoveryTokenItem extends Item {
     public ItemStack createToken(CoreRecordStore.Token token) {
         var stack = new ItemStack(this);
         var tag = new CompoundTag();
-        tag.putUUID("recordId", token.recordId()); tag.putUUID("owner", token.owner()); tag.putUUID("nonce", token.nonce());
+        tag.store("recordId", net.minecraft.core.UUIDUtil.CODEC, token.recordId()); tag.store("owner", net.minecraft.core.UUIDUtil.CODEC, token.owner()); tag.store("nonce", net.minecraft.core.UUIDUtil.CODEC, token.nonce());
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         return stack;
     }
     @Override public net.minecraft.world.InteractionResult useOn(net.minecraft.world.item.context.UseOnContext context){
         if(!(context.getLevel().getBlockEntity(context.getClickedPos()) instanceof cn.blockforge.zhizi.blockentity.DispatcherBlockEntity host))
             return net.minecraft.world.InteractionResult.PASS;
-        if(context.getLevel().isClientSide)return net.minecraft.world.InteractionResult.SUCCESS;
+        if(context.getLevel().isClientSide())return net.minecraft.world.InteractionResult.SUCCESS;
         if(!(context.getPlayer() instanceof net.minecraft.server.level.ServerPlayer player))return net.minecraft.world.InteractionResult.FAIL;
         var reference=readReference(context.getItemInHand());
         if(reference.isEmpty())return net.minecraft.world.InteractionResult.FAIL;
         var result=cn.blockforge.zhizi.recovery.WorldRecoveryService.claim(player,host,reference.get());
         if(result.success()&&host.installRecovery(result.attachment())){
             context.getItemInHand().shrink(1);
-            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.zhizi.recovery_attached"),true);
+            cn.blockforge.zhizi.persistence.CompoundTags.playerMessage(player, net.minecraft.network.chat.Component.translatable("message.zhizi.recovery_attached"),true);
             return net.minecraft.world.InteractionResult.CONSUME;
         }
-        player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.zhizi.recovery_rejected"),true);
+        cn.blockforge.zhizi.persistence.CompoundTags.playerMessage(player, net.minecraft.network.chat.Component.translatable("message.zhizi.recovery_rejected"),true);
         return net.minecraft.world.InteractionResult.FAIL;
     }
     /** Strict payload shape and UUID encoding; malformed input cannot turn into a default ID. */
@@ -46,8 +46,8 @@ public final class RecoveryTokenItem extends Item {
         var data = stack.get(DataComponents.CUSTOM_DATA);
         if (data == null) return Optional.empty();
         var tag = data.copyTag();
-        if (!tag.getAllKeys().equals(KEYS) || !tag.hasUUID("recordId") || !tag.hasUUID("owner") || !tag.hasUUID("nonce"))
+        if (!tag.keySet().equals(KEYS) || !tag.read("recordId", net.minecraft.core.UUIDUtil.CODEC).isPresent() || !tag.read("owner", net.minecraft.core.UUIDUtil.CODEC).isPresent() || !tag.read("nonce", net.minecraft.core.UUIDUtil.CODEC).isPresent())
             return Optional.empty();
-        return Optional.of(new CoreRecordStore.Token(tag.getUUID("recordId"), tag.getUUID("owner"), tag.getUUID("nonce")));
+        return Optional.of(new CoreRecordStore.Token(tag.read("recordId", net.minecraft.core.UUIDUtil.CODEC).orElseThrow(), tag.read("owner", net.minecraft.core.UUIDUtil.CODEC).orElseThrow(), tag.read("nonce", net.minecraft.core.UUIDUtil.CODEC).orElseThrow()));
     }
 }

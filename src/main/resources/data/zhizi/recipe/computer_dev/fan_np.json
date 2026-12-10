@@ -13,12 +13,8 @@
     " P "
   ],
   "key": {
-    "P": {
-      "item": "limitism:steel_plate"
-    },
-    "C": {
-      "item": "limitism:coil"
-    }
+    "P": "limitism:steel_plate",
+    "C": "limitism:coil"
   },
   "result": {
     "id": "zhizi:fan_np",

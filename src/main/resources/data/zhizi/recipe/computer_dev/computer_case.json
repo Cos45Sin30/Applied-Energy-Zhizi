@@ -13,21 +13,11 @@
     "PCP"
   ],
   "key": {
-    "P": {
-      "item": "limitism:stainless_steel_plate"
-    },
-    "B": {
-      "item": "limitism:stainless_steel_bolt"
-    },
-    "W": {
-      "item": "limitism:copper_wire"
-    },
-    "F": {
-      "item": "limitism:stainless_steel_frame"
-    },
-    "C": {
-      "item": "limitism:coil"
-    }
+    "P": "limitism:stainless_steel_plate",
+    "B": "limitism:stainless_steel_bolt",
+    "W": "limitism:copper_wire",
+    "F": "limitism:stainless_steel_frame",
+    "C": "limitism:coil"
   },
   "result": {
     "id": "zhizi:computer_case",

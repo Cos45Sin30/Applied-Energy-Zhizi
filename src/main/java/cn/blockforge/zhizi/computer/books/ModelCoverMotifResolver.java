@@ -5,7 +5,7 @@ import java.util.*;
 import java.util.function.Function;
 import static cn.blockforge.zhizi.computer.api.ComputerTypes.*;
 import static cn.blockforge.zhizi.computer.books.BookContracts.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** Resource protocol only; image decoding/caching belongs to the client consumer. */
 public final class ModelCoverMotifResolver implements CoverMotifResolver {
@@ -44,9 +44,9 @@ public final class ModelCoverMotifResolver implements CoverMotifResolver {
         try {
             var c=d.motifCrop(); var m=resolveModel(d.motifSource().toString(),d.coverTextureField(),
                     new BookCatalogParser.Crop(c.x(),c.y(),c.width(),c.height()),d.coverSize(),
-                    id -> resources.read(ResourceLocation.parse(id)));
-            var texture=ResourceLocation.parse(m.texture());
-            var png=ResourceLocation.fromNamespaceAndPath(texture.getNamespace(),"textures/"+texture.getPath()+".png");
+                    id -> resources.read(Identifier.parse(id)));
+            var texture=Identifier.parse(m.texture());
+            var png=Identifier.fromNamespaceAndPath(texture.getNamespace(),"textures/"+texture.getPath()+".png");
             return new Result<>(ResultCode.OK,Optional.of(new IconDescriptor(png,c,Optional.empty(),epoch,m.size(),m.size())),"");
         } catch (RuntimeException invalid) { return new Result<>(ResultCode.DEFINITION_UNAVAILABLE,Optional.empty(),"missing-motif: "+invalid.getMessage()); }
     }
