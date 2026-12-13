@@ -1,6 +1,8 @@
 package cn.blockforge.zhizi.client.editor;
 
 import cn.blockforge.zhizi.access.EndpointRef;
+import cn.blockforge.zhizi.access.ResourceKeys.Magic;
+import cn.blockforge.zhizi.compat.magic.MagicSupport;
 import cn.blockforge.zhizi.logic.*;
 import java.util.*;
 import java.util.function.BiFunction;
@@ -10,9 +12,15 @@ public final class ExpressionDraft {
     private ExpressionDraft(){}
     public static final List<ValueType> TYPES=List.of(ValueType.BOOL,ValueType.INT64,ValueType.DECIMAL,ValueType.STRING,
         ValueType.ITEM_AMOUNT,ValueType.FLUID_AMOUNT_MB,ValueType.FE_AMOUNT,ValueType.REDSTONE_LEVEL,ValueType.ENDPOINT_REF,ValueType.ITEM_KEY,ValueType.FLUID_KEY);
-    public static List<ValueType> availableTypes(){
-        if(!cn.blockforge.zhizi.compat.mekanism.ChemicalSupport.available())return TYPES;
-        var result=new ArrayList<>(TYPES);result.add(ValueType.CHEMICAL_AMOUNT);result.add(ValueType.CHEMICAL_KEY);return List.copyOf(result);
+    public static List<ValueType> availableTypes() {
+        var result = new ArrayList<>(TYPES);
+        if (cn.blockforge.zhizi.compat.mekanism.ChemicalSupport.available()) {
+            result.add(ValueType.CHEMICAL_AMOUNT);
+            result.add(ValueType.CHEMICAL_KEY);
+        }
+        if (MagicSupport.available(Magic.SOURCE)) result.add(ValueType.SOURCE_AMOUNT);
+        if (MagicSupport.available(Magic.MANA)) result.add(ValueType.MANA_AMOUNT);
+        return List.copyOf(result);
     }
     public static Program.Literal literal(UUID id,ValueType type,String text){
         Objects.requireNonNull(id);Objects.requireNonNull(type);Objects.requireNonNull(text);
@@ -20,7 +28,7 @@ public final class ExpressionDraft {
         Object value;
         try{value=switch(type){
             case BOOL->{if(!text.equals("true")&&!text.equals("false"))throw new IllegalArgumentException("INVALID_BOOL");yield Boolean.valueOf(text);}
-            case INT64,ITEM_AMOUNT,FLUID_AMOUNT_MB,FE_AMOUNT,CHEMICAL_AMOUNT,REDSTONE_LEVEL->Long.valueOf(text);
+            case INT64,ITEM_AMOUNT,FLUID_AMOUNT_MB,FE_AMOUNT,CHEMICAL_AMOUNT,SOURCE_AMOUNT,MANA_AMOUNT,REDSTONE_LEVEL->Long.valueOf(text);
             case DECIMAL->Double.valueOf(text);
             case STRING->text;
             case ENDPOINT_REF->endpoint(text);
@@ -55,6 +63,11 @@ public final class ExpressionDraft {
     public static String selector(ValueType type,String text){
         if(text==null||text.length()>1024)throw new IllegalArgumentException("INVALID_SELECTOR");
         if(type==ValueType.FE_AMOUNT){if(!text.isEmpty()&&!text.equals("fe")&&!text.equals("energy"))throw new IllegalArgumentException("INVALID_FE_SELECTOR");}
+        else if(type==ValueType.SOURCE_AMOUNT || type==ValueType.MANA_AMOUNT) {
+            var kind = type == ValueType.SOURCE_AMOUNT ? Magic.SOURCE : Magic.MANA;
+            if (!text.isEmpty() && !text.equalsIgnoreCase(kind.name()))
+                throw new IllegalArgumentException("INVALID_SELECTOR");
+        }
         else if(type==ValueType.ITEM_AMOUNT||type==ValueType.FLUID_AMOUNT_MB||type==ValueType.CHEMICAL_AMOUNT){
             if(type==ValueType.CHEMICAL_AMOUNT&&!cn.blockforge.zhizi.compat.mekanism.ChemicalSupport.available())throw new IllegalArgumentException("UNSUPPORTED_CHEMICAL");
             if(type==ValueType.CHEMICAL_AMOUNT&&text.startsWith("#"))throw new IllegalArgumentException("UNSUPPORTED_CHEMICAL_TAG");

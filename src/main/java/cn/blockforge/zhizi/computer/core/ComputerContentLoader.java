@@ -26,7 +26,9 @@ public final class ComputerContentLoader {
         for (var file:adapters.entrySet()) {
             var adapter=BookCatalogParser.adapter(read(file.getValue(),65536));
             if (!ModList.get().isLoaded(adapter.modId())) { diagnostics.add("inactive optional provider " + adapter.modId()); continue; }
-            var snapshot=new CatalogBookProvider(adapter,0).load(CatalogBookProvider.modSources(adapter.modId()),BuiltInRegistries.ITEM::containsKey);
+            if ("zhizi".equals(adapter.modId()) && !cn.blockforge.zhizi.compat.IntegrationItems.knowledgeAvailable()) continue;
+            var source = adapter.modId().equals("zhizi") ? CatalogBookProvider.zhiziSources() : CatalogBookProvider.modSources(adapter.modId());
+            var snapshot=new CatalogBookProvider(adapter,0).load(source,BuiltInRegistries.ITEM::containsKey);
             diagnostics.addAll(snapshot.diagnostics());
             for (var d:snapshot.byItem().values()) if (books.put(d.itemId(),d)!=null) throw new IllegalArgumentException("duplicate book adapter identity");
         }

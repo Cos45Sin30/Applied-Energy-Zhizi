@@ -20,7 +20,7 @@ public interface ResourcePort<K extends ResourcePort.Key> {
     default Result<K> insert(K key,long n,Evaluator.Budget b) { return b.consumeCapability()?insert(key,n):blocked(); }
     private Result<K> blocked() { return new Result<>(Status.BUDGET_EXHAUSTED,Optional.empty(),0); }
     interface Key { Kind kind(); default int maxStackSize() { return 64; } }
-    enum Kind { ITEM, FLUID, FE, REDSTONE, CHEMICAL }
+    enum Kind { ITEM, FLUID, FE, REDSTONE, CHEMICAL, SOURCE, MANA }
     enum Status { KNOWN, UNSUPPORTED, UNAVAILABLE, UNLOADED, OFFLINE, UNKNOWN, STALE, GRID_MISMATCH,
                   CONFLICT, BLOCKED, RECOVERY_PENDING, BUDGET_EXHAUSTED, INCOMPLETE, PROVIDER_VIOLATION }
     record Amount<K extends Key>(K key,long amount) { }

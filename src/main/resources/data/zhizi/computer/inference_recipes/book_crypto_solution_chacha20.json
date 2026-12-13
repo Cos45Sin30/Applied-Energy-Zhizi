@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_crypto_solution_chacha20",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/zhizi/book_crypto_chacha20"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/zhizi/book_information_entropy"
+    }
+  ],
+  "requiredCompute": 256,
+  "durationTicks": 300,
+  "memoryRU": 4,
+  "resultType": "zhizi:books/zhizi/book_crypto_solution_chacha20"
+}

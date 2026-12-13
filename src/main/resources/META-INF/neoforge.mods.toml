@@ -23,6 +23,8 @@ With Integrated Dynamics installed, craft the Logic Integration Panel and encode
 [[mixins]]
 config = "zhizi.client.mixins.json"
 
+${legacy_outline_mixin}
+
 [[mixins]]
 config = "zhizi.logic.mixins.json"
 
@@ -51,5 +53,12 @@ side = "BOTH"
 modId = "guideme"
 type = "required"
 versionRange = "[${guideme_version},)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "integrateddynamics"
+type = "optional"
+versionRange = "[0,)"
 ordering = "AFTER"
 side = "BOTH"

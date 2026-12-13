@@ -7,7 +7,7 @@ import static cn.blockforge.zhizi.management.BoundedManagementJson.*;
 /** C7 request contract. Selection is an assertion against server state; only SELECT changes it. */
 public record ManagementRequest(int containerId,UUID sessionId,long requestId,UUID selection,
     Operation operation,ManagementService.Revisions expected,int offset,int limit,String search,UUID target,JsonObject command) {
-    public enum Operation { DISCOVER, SELECT, DEVICES, VARIABLES, RULES, GET_VARIABLE, GET_RULE, DIAGNOSTICS, RESOURCES, APPLY, WORKSPACE_PORTS, SFM_IMPORT, SFM_EXPORT, SFM_LABELS, LOCATE_DEVICE }
+    public enum Operation { DISCOVER, SELECT, DEVICES, VARIABLES, RULES, GET_VARIABLE, GET_RULE, DIAGNOSTICS, RESOURCES, APPLY, WORKSPACE_PORTS, SFM_IMPORT, SFM_EXPORT, SFM_LABELS, LOCATE_DEVICE, CODE_EXPORT }
     public ManagementRequest {
         if(containerId<0 || sessionId==null || requestId<0 || operation==null || expected==null
             || expected.program()<0 || expected.membership()<0 || expected.config()<0

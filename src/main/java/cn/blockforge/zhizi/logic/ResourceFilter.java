@@ -74,7 +74,8 @@ public record ResourceFilter(List<Group> groups, List<String> legacyIds) {
     public boolean empty() { return groups.isEmpty() && legacyIds.isEmpty(); }
     public boolean limited() { return groups.stream().anyMatch(group -> group.maximum() != null); }
 
-    public boolean supports(ValueType type) { return marks().stream().allMatch(mark -> mark.supports(type)); }
+    public boolean supports(ValueType type) {
+        if (LogicValues.magicQuantity(type)) return empty(); return marks().stream().allMatch(mark -> mark.supports(type)); }
 
     public ResourceFilter withMark(ResourceMark mark) {
         var rows = new ArrayList<>(groups);

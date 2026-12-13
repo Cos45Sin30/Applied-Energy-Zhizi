@@ -11,7 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 public final class RecoveryResourceDetails {
     private RecoveryResourceDetails() { }
     public static String unit(ResourcePort.Key key) {
-        return switch(key.kind()){case ITEM->"items";case FLUID->"mB";case FE->"FE";case CHEMICAL->"units";default->key.kind().name();};
+        return switch(key.kind()){case ITEM->"items";case FLUID->"mB";case FE->"FE";case SOURCE->"Source";case MANA->"Mana";case CHEMICAL->"units";default->key.kind().name();};
     }
     public static String key(ResourcePort.Key key) {
         if(key==ResourceKeys.Energy.FE)return "FE";

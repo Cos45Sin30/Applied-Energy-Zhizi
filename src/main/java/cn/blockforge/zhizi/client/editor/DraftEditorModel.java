@@ -73,7 +73,7 @@ public final class DraftEditorModel {
     public boolean canRead(long now){return canRead(null,0,now);}
     public boolean canRead(ManagementRequest.Operation operation,int offset,long now){
         // Bounded device pages can follow at 10/s within the server's shared 40/s budget.
-        long delay = operation == ManagementRequest.Operation.WORKSPACE_PORTS
+        long delay = operation == ManagementRequest.Operation.WORKSPACE_PORTS || operation == ManagementRequest.Operation.CODE_EXPORT
             || operation == ManagementRequest.Operation.DEVICES && offset > 0 ? 100 : 1000;
         return initialized&&pending==null&&(lastRead==Long.MIN_VALUE||now-lastRead>=delay);
     }

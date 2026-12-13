@@ -1,9 +1,11 @@
 package cn.blockforge.zhizi.client.screen;
 
 import cn.blockforge.zhizi.access.EndpointRef;
+import cn.blockforge.zhizi.access.ResourceKeys.Magic;
 import cn.blockforge.zhizi.client.PinyinItemSearch;
 import cn.blockforge.zhizi.client.ResourceFilterIcons;
 import cn.blockforge.zhizi.client.editor.*;
+import cn.blockforge.zhizi.compat.magic.MagicSupport;
 import cn.blockforge.zhizi.logic.*;
 import cn.blockforge.zhizi.management.*;
 import cn.blockforge.zhizi.menu.DispatcherManagementMenu;
@@ -29,6 +31,8 @@ import static cn.blockforge.zhizi.client.screen.UiText.*;
 /** Fixed terminal workspace; draft UUIDs and all world authority remain server validated. */
 public final class DispatcherManagementScreen extends AbstractContainerScreen<DispatcherManagementMenu> {
     private static final net.minecraft.resources.Identifier AE_FRAME=net.minecraft.resources.Identifier.parse("ae2:textures/guis/terminal.png");
+    private static final net.minecraft.resources.Identifier VARIABLE_CARD_OUTLINE =
+        net.minecraft.resources.Identifier.parse("integrateddynamics:textures/slot/variable_empty.png");
     private final DraftEditorModel model;
     private ManagementCommandCodec codec;
     private AeKeyJsonCodec keys;
@@ -99,7 +103,11 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
     }
 
     private boolean hasSfmSidebar() {
-        return !programmer() && cn.blockforge.zhizi.compat.sfm.SfmLabels.available();
+        return !programmer() && hasSfm();
+    }
+
+    private static boolean hasSfm() {
+        return cn.blockforge.zhizi.compat.sfm.SfmLabels.labelGunAvailable();
     }
 
     private boolean sfmSidebarVisible() {
@@ -204,6 +212,8 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
     private boolean matrixBarDrag, inspectorBarDrag, channelBarDrag;
     private int selectedChannel = 1;
     private boolean allChannels = true;
+    private Set<Integer> channelsWithCells = Set.of();
+    private long channelPresenceRevision = -1;
     private record PanelView(UUID dispatcher, int channel, int channelOffset, int deviceOffset, int inspectorOffset,
                              boolean rememberSearch, String search, DispatchWorkspace.Placement cell, boolean devicePage,
                              boolean allChannels) {}
@@ -236,6 +246,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
         resumeView = null;
         selectedChannel = saved.channel();
         allChannels = saved.allChannels();
+        if (!allChannels && !channelHasConfiguredCells(selectedChannel)) allChannels = true;
         channelScroll = saved.channelOffset();
         matrixScroll = saved.deviceOffset();
         if (saved.cell() != null) {
@@ -303,6 +314,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
         final Map<UUID, DispatchWorkspace.Placement> placements = new HashMap<>();
     }
     private int pageOffset,scroll,resourceOffset,resourceTotal;
+    private cn.blockforge.zhizi.management.DispatchCode.Download codeDownload;
     private UUID selectedEndpoint,selectedRule,openingEntry;
     private boolean programEnabled,ghostGesture;
     private double panelScale = 1;
@@ -620,6 +632,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
             }
         }
         if (!"OK".equals(snapshot.status())) {
+            if (operation == ManagementRequest.Operation.CODE_EXPORT) codeDownload = null;
             if (operation == ManagementRequest.Operation.GET_VARIABLE || operation == ManagementRequest.Operation.GET_RULE) {
                 openingEntry = null;
             }
@@ -651,8 +664,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
                     if (details.has("sfmWaitingChannels") && details.get("sfmWaitingChannels").getAsInt() > 0)
                         cn.blockforge.zhizi.persistence.CompoundTags.playerMessage(minecraft.player, tr("sfm.waiting_channels",
                             "%s more routes are queued for vacant channels.", details.get("sfmWaitingChannels").getAsInt()), false);
-                    if (details.has("sfmPending")) cn.blockforge.zhizi.persistence.CompoundTags.playerMessage(minecraft.player, tr("sfm.staged",
-                        "SFM channels reserved. Awaiting %s labels.", details.get("sfmPending").getAsInt()), false);
+                    if (details.has("sfmPending")) cn.blockforge.zhizi.persistence.CompoundTags.playerMessage(minecraft.player, codeText("staged", "SFM channels reserved. Awaiting %s labels.", details.get("sfmPending").getAsInt()), false);
                     panelName = text(details, "panelName");
                     receiveChannelSettings(details, true);
                     receiveInitialPorts(snapshot, details);
@@ -664,11 +676,27 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
                     if (portCatalogRevision != snapshot.revisions().program())
                         scheduleRead(ManagementRequest.Operation.WORKSPACE_PORTS, null);
                 }
+                case CODE_EXPORT -> {
+                    if (codeDownload != null) {
+                        try {
+                            String code = codeDownload.accept(snapshot);
+                            if (code != null) {
+                                minecraft.keyboardHandler.setClipboard(code);
+                                localError = "";
+                                codeDownload = null;
+                                cn.blockforge.zhizi.persistence.CompoundTags.playerMessage(minecraft.player, tr("dispatch_code.copied", "Copied Zhizi dispatch code"), true);
+                            }
+                        } catch (IllegalArgumentException invalid) {
+                            codeDownload = null;
+                            localError = "INVALID_CODE_PAGE";
+                        }
+                    }
+                }
                 case SFM_EXPORT -> {
                     var lines = new ArrayList<String>();
                     for (var line : details.getAsJsonArray("lines")) lines.add(line.getAsString());
                     minecraft.keyboardHandler.setClipboard(String.join("\n", lines));
-                    cn.blockforge.zhizi.persistence.CompoundTags.playerMessage(minecraft.player, tr("sfm.copied", "Copied SFM program"), true);
+                    cn.blockforge.zhizi.persistence.CompoundTags.playerMessage(minecraft.player, codeText("copied", "Copied SFM program"), true);
                 }
                 case GET_VARIABLE, GET_RULE -> receiveEntry(operation, details);
                 case DEVICES, VARIABLES, RULES, DISCOVER -> {
@@ -723,6 +751,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
     }
 
     private void resetWorkspaceSelection() {
+        codeDownload = null;
         portEdits.clear();
         logicEdits.clear();
         directionEdits.clear();
@@ -756,6 +785,8 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
         fields.clear();
         selectedChannel = 1;
         allChannels = true;
+        channelsWithCells = Set.of();
+        channelPresenceRevision = -1;
         selectedRule = selectedEndpoint = openingEntry = null;
         copiedChannel = null;
         logicCells.clear();
@@ -776,7 +807,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
 
     private static boolean isForeground(ManagementRequest.Operation operation) {
         return switch (operation) {
-            case APPLY, SELECT, GET_VARIABLE, GET_RULE, RESOURCES, SFM_IMPORT, SFM_EXPORT, LOCATE_DEVICE -> true;
+            case APPLY, SELECT, GET_VARIABLE, GET_RULE, RESOURCES, SFM_IMPORT, SFM_EXPORT, LOCATE_DEVICE, CODE_EXPORT -> true;
             default -> false;
         };
     }
@@ -821,9 +852,11 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
             }
             if (details.has("channels")) {
                 var nextChannels = new HashMap<Integer, DispatchWorkspace.Channel>();
+                var occupied = new HashSet<Integer>();
                 for (var row : details.getAsJsonArray("channels")) {
                     var channel = row.getAsJsonObject();
                     int id = channel.get("channel").getAsInt();
+                    if (channel.has("hasCells") && channel.get("hasCells").getAsBoolean()) occupied.add(id);
                     var kind = text(channel, "kind");
                     var next = new DispatchWorkspace.Channel(text(channel, "name"), channel.get("enabled").getAsBoolean(),
                         kind.isBlank() ? null : DispatchWorkspace.ChannelKind.valueOf(kind),
@@ -834,6 +867,8 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
                     else if (!next.equals(new DispatchWorkspace.Channel("", true)) || channels.containsKey(id))
                         nextChannels.put(id, next);
                 }
+                channelsWithCells = Set.copyOf(occupied);
+                channelPresenceRevision = model.revisions().program();
                 if (replaceRows(channels, nextChannels)) {
                     ports.entrySet().removeIf(entry -> !supportsPort(entry.getKey(), entry.getValue()));
                     logicCells.keySet().removeIf(cell -> channel(cell.channel()).kind() != DispatchWorkspace.ChannelKind.LOGIC);
@@ -856,7 +891,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
         if (operation == ManagementRequest.Operation.DEVICES && snapshot.offset() == 0) {
             panelName = text(details, "panelName");
             var network = new JsonObject();
-            for (String key : List.of("meConnected", "meActive", "meChemical", "meSfmLabels", "meTransferFailures")) {
+            for (String key : List.of("meConnected", "meActive", "meChemical", "meSource", "meMana", "meSfmLabels", "meTransferFailures")) {
                 if (details.has(key)) network.add(key, details.get(key));
             }
             settingsChanged |= !mainNetwork.equals(network);
@@ -1245,6 +1280,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
         long now = now();
         if (programmer()) readProgrammingCard();
         if (model.timeout(now)) {
+            codeDownload = null;
             openingEntry = null;
             localError = "RESPONSE_TIMEOUT";
             updateLocks();
@@ -1286,7 +1322,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
         if (!logicEdits.isEmpty() && editable) {
             var iterator = logicEdits.entrySet().iterator();
             var edit = iterator.next();
-            if (closeAfterPortEdits || now >= edit.getValue().due()) {
+            if (closeAfterPortEdits || codeDownload != null || now >= edit.getValue().due()) {
                 iterator.remove();
                 if (!Objects.equals(logicCells.get(edit.getKey()), edit.getValue().setting()))
                     sendEdit(new EditCommand.SetWorkspaceLogic(edit.getKey(), edit.getValue().setting()));
@@ -1303,7 +1339,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
             var next = iterator.next();
             var placement = next.getKey();
             var edit = next.getValue();
-            if (closeAfterPortEdits || now >= edit.due()) {
+            if (closeAfterPortEdits || codeDownload != null || now >= edit.due()) {
                 iterator.remove();
                 if (Objects.equals(ports.get(placement), edit.before())) {
                     sendEdit(new EditCommand.SetWorkspacePort(placement, edit.after()));
@@ -1319,6 +1355,15 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
             pageOffset = 0;
             if (editable && !closeAfterPortEdits) send(ManagementRequest.Operation.SFM_IMPORT, null, command);
             if (model.waiting()) mutationCooldown = now + 120;
+            return;
+        }
+        if (codeDownload != null && !closeAfterPortEdits) {
+            var operation = ManagementRequest.Operation.CODE_EXPORT;
+            if (model.canRead(operation, codeDownload.offset(), now)) {
+                pageOffset = codeDownload.offset();
+                send(operation, codeDownload.id(), new JsonObject());
+                if (!model.waiting()) codeDownload = null;
+            }
             return;
         }
         if (queued != null && now >= due && model.canRead(now)) {
@@ -1392,12 +1437,13 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
                     rebuildWorkspace();
                 }).setTooltip(Tooltip.create(caption));
             }
-            var searchMemory = Button.builder(deviceSearchMemoryIcon(), widget -> {
+            var searchMemory = new PanelButton(leftPos + (compactWidth ? 8 : 74), topPos + (compactWidth ? 23 : 5),
+                18, 16, deviceSearchMemoryIcon(), widget -> {
                 rememberDeviceSearch = !rememberDeviceSearch;
                 widget.setMessage(deviceSearchMemoryIcon());
                 widget.setTooltip(Tooltip.create(deviceSearchMemoryTooltip()));
-            }).bounds(leftPos + (compactWidth ? 8 : 74), topPos + (compactWidth ? 23 : 5), 18, 16)
-                .tooltip(Tooltip.create(deviceSearchMemoryTooltip())).build();
+            });
+            searchMemory.setTooltip(Tooltip.create(deviceSearchMemoryTooltip()));
             addRenderableWidget(searchMemory);
             var searchBox = new EditBox(font, leftPos + (compactWidth ? 28 : 74), topPos + 23,
                 66, 16, tr("workspace.device_search", "Find devices"));
@@ -1422,17 +1468,19 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
                 leftPos + (compactWidth ? 114 : 178), topPos + 23, compactWidth ? 16 : 34, 16,
                 () -> apply(new EditCommand.CopyWorkspaceChannel(copiedChannel, selectedChannel)));
             pasteChannelButton.setTooltip(Tooltip.create(tr("workspace.paste_hint", "Paste into an entirely empty channel.")));
+            var copyCode = button(Component.literal("⇧"), leftPos + gunX() - 21, topPos + 5, 18, 16,
+                () -> { if (model.selection() != null && codeDownload == null)
+                    codeDownload = new cn.blockforge.zhizi.management.DispatchCode.Download(); });
+            copyCode.setTooltip(Tooltip.create(hasSfm() ? tr("dispatch_code.export", "Copy Zhizi dispatch code")
+                : tr("aezz.copy_configuration", "Copy AEZZ configuration (JSON)")));
             if (cn.blockforge.zhizi.compat.sfm.SfmLabels.available()) {
                 var readCode = button(Component.literal("⇩"), leftPos + gunX() - 41, topPos + 5, 18, 16, this::readSfmClipboard);
                 readCode.active = editable;
-                readCode.setTooltip(Tooltip.create(tr("sfm.import", "Import SFM code from clipboard")));
-                var copyCode = button(Component.literal("⇧"), leftPos + gunX() - 21, topPos + 5, 18, 16,
-                    () -> queue(ManagementRequest.Operation.SFM_EXPORT, null, 0));
-                copyCode.setTooltip(Tooltip.create(tr("sfm.export", "Copy SFM code")));
+                readCode.setTooltip(Tooltip.create(codeText("import", "Import SFM code from clipboard")));
                 var clearSfm = button(Component.literal("×"), leftPos + gunX() + (cn.blockforge.zhizi.compat.sfm.SfmLabels.labelGunAvailable() ? 20 : 0), topPos + 5,
                     18, 16, () -> { if (writable()) deletion = Deletion.SFM; });
                 clearSfm.active = editable;
-                clearSfm.setTooltip(Tooltip.create(tr("sfm.clear", "Delete SFM data")));
+                clearSfm.setTooltip(Tooltip.create(codeText("clear", "Delete SFM data")));
             }
             button(tr("form.management", "Management"), leftPos + panelWidth - 75, topPos + 5, 67, 16, this::managementForm);
         }
@@ -1463,11 +1511,16 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
             : tr("workspace.device_search_clear", "Clear device search when closing this panel");
     }
 
+    private static Component codeText(String key, String fallback, Object... args) {
+        return hasSfm() ? tr("sfm." + key, fallback, args)
+            : tr("aezz." + key, fallback.replace("SFM", "AEZZ"), args);
+    }
+
     private void readSfmClipboard() {
         if (!editable || pendingSfmImport != null) return;
         String code = minecraft.keyboardHandler.getClipboard();
         if (code.isBlank()) {
-            cn.blockforge.zhizi.persistence.CompoundTags.playerMessage(minecraft.player, tr("sfm.clipboard_empty", "The clipboard has no SFM script."), false);
+            cn.blockforge.zhizi.persistence.CompoundTags.playerMessage(minecraft.player, codeText("clipboard_empty", "The clipboard has no SFM script."), false);
             return;
         }
         if (code.length() > 10_000) throw new IllegalArgumentException("BYTE_LIMIT");
@@ -1700,7 +1753,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
             int id = channel;
             var settings = channel(id);
             var button = matrixButton(tr("workspace.channel_number", "%s", id), firstColumn + (id - channelScroll - 1) * CHANNEL_PITCH,
-                headerY, 21, 18, () -> inspectChannel(id), !allChannels && id == selectedChannel,
+                headerY, 21, 18, () -> inspectChannel(id), id == selectedChannel,
                 settings.enabled() ? 0xFF52677C : 0xFF886D6B);
             button.kind = settings.kind();
             button.redCaption = settings.kind() == DispatchWorkspace.ChannelKind.REDSTONE;
@@ -1777,8 +1830,9 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
                     break;
                 }
             }
-            if (kind == DispatchWorkspace.ChannelKind.ENERGY) {
-                button.glyph = "FE";
+            if (kind == DispatchWorkspace.ChannelKind.ENERGY || kind == DispatchWorkspace.ChannelKind.SOURCE
+                || kind == DispatchWorkspace.ChannelKind.MANA) {
+                button.glyph = unitSymbol(kind, 1);
                 button.glyphColor = port.mode() == DispatchWorkspace.IoMode.INSERT ? 0xFF1D4E9C : 0xFF245E35;
             }
             if (kind == DispatchWorkspace.ChannelKind.REDSTONE) {
@@ -1875,9 +1929,12 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
 
         @Override protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tick) {
             int x = getX(), y = getY(), w = getWidth(), h = getHeight();
-            graphics.fill(x, y, x + w, y + h, sectionBorder ? ZhiziPanelTheme.GREEN : selected ? 0xFF385A80 : 0xFF6A6F7D);
-            graphics.fill(x + 1, y + 1, x + w - 1, y + h - 1, solid && innerColor != 0 ? innerColor
-                : isHoveredOrFocused() ? 0xFFD5E4F5 : 0xFFB5BAC9);
+            if (solid && innerColor != 0) {
+                graphics.fill(x, y, x + w, y + h, sectionBorder ? ZhiziPanelTheme.GREEN : selected ? 0xFF3A7385 : 0xFF505861);
+                graphics.fill(x + 1, y + 1, x + w - 1, y + h - 1, innerColor);
+            } else {
+                ZhiziPanelTheme.button(graphics, x, y, w, h, active, isHovered(), isFocused(), selected);
+            }
             if (innerColor != 0) graphics.outline(x + 1, y + 1, w - 2, h - 2, innerColor);
             if (kind != null) drawKind(graphics, kind, x + (kindBesideCaption ? 1 : (w - 10) / 2), y + (h - 10) / 2);
             if (!resources.isEmpty()) drawResourceMark(graphics, rotatingMark(resources), x + (w - 16) / 2, y + (h - 16) / 2);
@@ -1887,7 +1944,8 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
             if (!iconOnly && (glyph != null || !getMessage().getString().isEmpty())) {
                 int center = x + w / 2 + (kind != null && kindBesideCaption ? 5 : 0);
                 drawCellText(graphics, glyph == null ? getMessage().getString() : glyph, center, y + (h - 8) / 2,
-                    glyphColor != 0 ? glyphColor : redCaption ? 0xFFAE2429 : solid ? 0xFFF7F8FC : 0xFF232938);
+                    glyphColor != 0 ? glyphColor : redCaption ? 0xFFAE2429 : solid ? 0xFFF7F8FC
+                        : active ? ZhiziPanelTheme.BUTTON_TEXT : ZhiziPanelTheme.BUTTON_DISABLED_TEXT);
             }
         }
 
@@ -1926,6 +1984,8 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
             capabilities.addProperty("item", true);
             capabilities.addProperty("fluid", true);
             capabilities.addProperty("chemical", mainNetwork.get("meChemical").getAsBoolean());
+            if (mainNetwork.has("meSource")) capabilities.add("source", mainNetwork.get("meSource"));
+            if (mainNetwork.has("meMana")) capabilities.add("mana", mainNetwork.get("meMana"));
             if (mainNetwork.has("meSfmLabels")) capabilities.add("sfmLabels", mainNetwork.get("meSfmLabels"));
             if (mainNetwork.has("meTransferFailures")) capabilities.add("transferFailures", mainNetwork.get("meTransferFailures"));
             var face = new DeviceFace(row, DispatchWorkspace.MAIN_NETWORK, "", null, capabilities);
@@ -2149,7 +2209,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
     private void inspectChannel(int id) {
         releaseUpgradeView();
         if (allChannels || selectedChannel != id) matrixScroll = 0;
-        allChannels = false;
+        allChannels = !channelHasConfiguredCells(id);
         selectedChannel = id;
         inspectedCell = null;
         portDraft = null;
@@ -2232,6 +2292,13 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
             || placements.values().stream().anyMatch(cell -> cell.channel() == channel);
     }
 
+    private boolean channelHasConfiguredCells(int channel) {
+        if (channelPresenceRevision == model.revisions().program() && portCatalogRevision != channelPresenceRevision)
+            return channelsWithCells.contains(channel);
+        return ports.keySet().stream().anyMatch(cell -> cell.channel() == channel)
+            || logicCells.keySet().stream().anyMatch(cell -> cell.channel() == channel);
+    }
+
     private void safe(Runnable action) {
         localError = "";
         var cell = inspectedCell;
@@ -2245,7 +2312,22 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
         } catch (RuntimeException invalid) { localError = code(invalid); }
     }
     private static String code(RuntimeException invalid){String value=invalid.getMessage();return value!=null&&value.matches("[A-Z_]{1,64}")?value:"INVALID_INPUT";}
-    private Button button(Component text,int x,int y,int w,int h,Runnable action){return addRenderableWidget(Button.builder(text,b->safe(action)).bounds(x,y,Math.max(12,w),h).build());}
+    private Button button(Component text, int x, int y, int width, int height, Runnable action) {
+        return addRenderableWidget(new PanelButton(x, y, Math.max(12, width), height, text, button -> safe(action)));
+    }
+
+    private final class PanelButton extends Button {
+        PanelButton(int x, int y, int width, int height, Component caption, OnPress press) {
+            super(x, y, width, height, caption, press, DEFAULT_NARRATION);
+        }
+
+        @Override protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tick) {
+            int x = getX(), y = getY(), w = getWidth(), h = getHeight();
+            ZhiziPanelTheme.button(graphics, x, y, w, h, active, isHovered(), isFocused(), false);
+            drawCellText(graphics, font.plainSubstrByWidth(getMessage().getString(), w - 4), x + w / 2, y + (h - 8) / 2,
+                active ? ZhiziPanelTheme.BUTTON_TEXT : ZhiziPanelTheme.BUTTON_DISABLED_TEXT);
+        }
+    }
     private void label(Component text,int x,int y,int width){labels.add(new PaintLabel(text,x,y,width));}
     private static String text(JsonObject object,String field){return object!=null&&object.has(field)&&!object.get(field).isJsonNull()?object.get(field).getAsString():"";}
     private Component value(JsonObject object,String field){String v=text(object,field);return v.isEmpty()?tr("unknown","Unknown / not sampled"):Component.literal(Set.of("true","false","north","south","east","west","up","down").contains(v)?friendly(v):v);}
@@ -2360,7 +2442,11 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
         if (!programEnabled) rows.add(action("enable_program", "Enable program",
             () -> apply(new EditCommand.SetProgramEnabled(true)), editable));
         if (isMainNetwork(cell.device()) && !supportsMainNetwork(cell.device(), kindType(kind))) {
-            rows.add(note("workspace.main_network_resource", "This resource type is unavailable on the main network."));
+            rows.add(switch (kind) {
+                case SOURCE -> note("workspace.main_network_source", "ME Source needs Ars Energistique.");
+                case MANA -> note("workspace.main_network_mana", "ME mana needs Applied Botanics.");
+                default -> note("workspace.main_network_resource", "This resource type is unavailable on the main network.");
+            });
             return rows;
         }
         if (portDraft == null) portDraft = new PortDraft(portFor(cell), channel(cell.channel()).unit(), isMainNetwork(cell.device()));
@@ -2425,7 +2511,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
             draft.priority = value;
             queuePort(cell, draft, 200);
         }, 11));
-        if (kind != DispatchWorkspace.ChannelKind.REDSTONE && kind != DispatchWorkspace.ChannelKind.ENERGY) {
+        if (kind.filterable()) {
             if (draft.mode == DispatchWorkspace.IoMode.EXTRACT) {
                 boolean tagged = draft.tagOutput != null ? draft.tagOutput
                     : draft.original != null && draft.original.taggedOutput();
@@ -2860,6 +2946,8 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
             case ITEM -> unit <= 64 ? Long.toString(unit) : unit / 64 + "×";
             case FLUID, CHEMICAL -> unit == 1 ? "mB" : unit == 1000 ? "B" : "kB";
             case ENERGY -> unit == 1 ? "FE" : unit == 1000 ? "kFE" : "MFE";
+            case SOURCE -> unit == 1 ? "S" : unit == 1000 ? "kS" : "MS";
+            case MANA -> unit == 1 ? "M" : unit == 1000 ? "kM" : "MM";
             case REDSTONE, LOGIC -> "1";
         };
     }
@@ -2906,17 +2994,29 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
         int offset = 0;
         var setting = channel(selectedChannel);
         int id = selectedChannel;
-        for (var kind : DispatchWorkspace.ChannelKind.values()) {
-            var widget = inspectorIcon(Component.empty(), kindName(kind), x + offset, y, 16,
+        var kinds = DispatchWorkspace.ChannelKind.values();
+        int step = (inspectorWidth() - 8) / kinds.length;
+        for (var kind : kinds) {
+            var dependency = switch (kind) {
+                case SOURCE -> MagicSupport.available(Magic.SOURCE) ? null
+                    : tr("workspace.source_dependency", "Requires a compatible Ars Nouveau installation.");
+                case MANA -> MagicSupport.available(Magic.MANA) ? null
+                    : tr("workspace.mana_dependency", "Requires a compatible Botania installation.");
+                default -> null;
+            };
+            var caption = kindName(kind);
+            var tooltip = dependency == null ? caption : caption.copy().append("\n").append(dependency);
+            var widget = inspectorIcon(caption, tooltip, x + offset, y, step - 1,
                 () -> {
                     apply(new EditCommand.SetWorkspaceChannel(id, setting.name(), setting.enabled(), kind));
                 }, kind == setting.kind(), 0);
+            widget.iconOnly = true;
             widget.kind = kind;
-            if (kind == DispatchWorkspace.ChannelKind.CHEMICAL && !chemicalAvailable()) {
+            if (dependency != null || (kind == DispatchWorkspace.ChannelKind.CHEMICAL && !chemicalAvailable())) {
                 widget.active = false;
                 locked.remove(widget);
             }
-            offset += 17;
+            offset += step;
         }
     }
 
@@ -2928,7 +3028,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
         var draft = portDraft;
         inspectorIcon(Component.literal("↑"), modeName(DispatchWorkspace.IoMode.EXTRACT), x, y,
             () -> {
-                if (draft.mode == null && kind != DispatchWorkspace.ChannelKind.ENERGY && kind != DispatchWorkspace.ChannelKind.REDSTONE)
+                if (draft.mode == null && kind.filterable())
                     draft.tagOutput = false;
                 draft.mode = DispatchWorkspace.IoMode.EXTRACT;
                 queuePort(cell, draft, 0);
@@ -2981,6 +3081,16 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
                 graphics.fill(x+2,y+5,x+8,y+6,0xFFFFBA38);
                 graphics.fill(x+5,y+6,x+7,y+8,0xFFFFD64C);
                 graphics.fill(x+4,y+8,x+5,y+10,0xFFE6992A);
+            }
+            case SOURCE -> {
+                graphics.fill(x+3,y+2,x+7,y+8,0xFFA24ED4);
+                graphics.fill(x+2,y+4,x+8,y+6,0xFFBE77F4);
+                graphics.fill(x+4,y+3,x+6,y+5,0xFFF3C8FF);
+            }
+            case MANA -> {
+                graphics.fill(x+4,y+1,x+6,y+9,0xFF43C5BB);
+                graphics.fill(x+1,y+4,x+9,y+6,0xFF43C5BB);
+                graphics.fill(x+3,y+3,x+7,y+7,0xFF9FF9E5);
             }
             case REDSTONE -> {
                 graphics.fill(x+4,y+5,x+6,y+9,0xFF9B6950);
@@ -3218,6 +3328,11 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
             rows.add(action("tab.discover","Dispatchers",()->{pageOffset=0;queue(ManagementRequest.Operation.DISCOVER,null,0);show("Dispatchers",()->{var out=new ArrayList<FormRow>();for(var row:dispatchers.values())out.add(FormRow.button(Component.literal(row.name()),()->select(row.id()),true));return out;},true);},true));
             rows.add(action("tab.diagnostics","Diagnostics",()->{queue(ManagementRequest.Operation.DIAGNOSTICS,null,0);show("Diagnostics",()->{var out=new ArrayList<FormRow>();for(var entry:diagnostics.entrySet())if(entry.getValue().isJsonPrimitive())out.add(FormRow.note(tr("diagnostic."+entry.getKey(),entry.getKey()+": %s",friendly(entry.getValue().getAsString()))));return out;},true);},true));
             rows.add(action("tab.resources","Resources",()->{pageOffset=0;queue(ManagementRequest.Operation.RESOURCES,null,0);show("Resources",this::recoveryResourceRows,true);},true));
+            if (cn.blockforge.zhizi.compat.sfm.SfmLabels.available())
+                rows.add(FormRow.button(codeText("export", "Copy SFM code"), () -> {
+                    pageOffset = 0;
+                    queue(ManagementRequest.Operation.SFM_EXPORT, null, 0);
+                }, model.selection() != null));
             rows.add(action(programEnabled?"disable_program":"enable_program",programEnabled?"Disable program":"Enable program",()->apply(new EditCommand.SetProgramEnabled(!programEnabled)),editable));
             return rows;
         },false);
@@ -3409,8 +3524,8 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
         UUID id = variableDraft != null ? variableDraft.id : ruleDraft != null ? ruleDraft.id : null;
         if (id == null) return;
         if (!id.equals(cn.blockforge.zhizi.item.DispatchCardItem.id(menu.readCard()))
-            && !menu.paper().is(net.minecraft.world.item.Items.PAPER)) {
-            localError = "PAPER_REQUIRED";
+            && !cn.blockforge.zhizi.item.DispatchCardItem.canEncode(menu.paper())) {
+            localError = "VARIABLE_CARD_REQUIRED";
             return;
         }
         try {
@@ -3551,7 +3666,14 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
     private static String markId(ResourceMark mark){return mark.key() instanceof cn.blockforge.zhizi.access.ResourceKeys.Chemical c?c.id().toString():((appeng.api.stacks.AEKey)mark.key()).getId().toString();}
     private static Component markLabel(ResourceMark mark){return mark.key() instanceof cn.blockforge.zhizi.access.ResourceKeys.Chemical?cn.blockforge.zhizi.compat.mekanism.ChemicalSupport.label(mark):((appeng.api.stacks.AEKey)mark.key()).getDisplayName();}
     private static List<ValueType> countTypes(){return chemicalAvailable()?List.of(ValueType.ITEM_AMOUNT,ValueType.FLUID_AMOUNT_MB,ValueType.CHEMICAL_AMOUNT):List.of(ValueType.ITEM_AMOUNT,ValueType.FLUID_AMOUNT_MB);}
-    private static List<ValueType> readTypes(){var types=new ArrayList<>(countTypes());types.addAll(List.of(ValueType.FE_AMOUNT,ValueType.REDSTONE_LEVEL,ValueType.ITEM_KEY,ValueType.FLUID_KEY));if(chemicalAvailable())types.add(ValueType.CHEMICAL_KEY);return List.copyOf(types);}
+    private static List<ValueType> readTypes() {
+        var types = new ArrayList<>(countTypes());
+        types.addAll(List.of(ValueType.FE_AMOUNT, ValueType.REDSTONE_LEVEL, ValueType.ITEM_KEY, ValueType.FLUID_KEY));
+        if (chemicalAvailable()) types.add(ValueType.CHEMICAL_KEY);
+        if (MagicSupport.available(Magic.SOURCE)) types.add(ValueType.SOURCE_AMOUNT);
+        if (MagicSupport.available(Magic.MANA)) types.add(ValueType.MANA_AMOUNT);
+        return List.copyOf(types);
+    }
     private List<FormRow> variableForm() {
         var draft = variableDraft;
         var rows = new ArrayList<FormRow>();
@@ -3631,6 +3753,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
                 case FLUID_KEY -> "♦"; case FLUID_AMOUNT_MB -> "♦#";
                 case CHEMICAL_KEY -> "◇"; case CHEMICAL_AMOUNT -> "◇#";
                 case REDSTONE_LEVEL -> "R"; case FE_AMOUNT -> "⚡";
+                case SOURCE_AMOUNT -> "S"; case MANA_AMOUNT -> "M";
                 case ENDPOINT_REF -> "↔";
             };
         }
@@ -3710,7 +3833,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
                 rows.add(FormRow.button(tr("matrix.source","Read device: %s",draftEndpoint(node.endpoint)),()->endpointPicker(new ArrayList<>(),node.type,false,ref->{node.endpoint=ExpressionDraft.endpointText(ref);back();}),editable));
                 if(node.type==ValueType.REDSTONE_LEVEL){
                     rows.add(FormRow.button(tr("workspace.signal","Signal: %s",signalLabel(node.selector)),()->choices("Signal",List.of("redstone","redstone.strong"),this::signalLabel,node::selectResource),editable));
-                }else if(node.type!=ValueType.FE_AMOUNT){
+                }else if(node.type!=ValueType.FE_AMOUNT && node.type!=ValueType.SOURCE_AMOUNT && node.type!=ValueType.MANA_AMOUNT){
                     rows.add(ghost(node.id,node.type,node.resourceMark(),mark->{node.acceptGhost(mark);node.selector=mark==null?"":markId(mark);}));
                     rows.add(input("workspace.selector","Resource ID or #tag",()->node.selector,node::selectResource,1024));
                 }
@@ -3831,6 +3954,8 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
         return switch (type) {
             case ITEM_KEY, ITEM_AMOUNT, FLUID_KEY, FLUID_AMOUNT_MB, ENDPOINT_REF -> true;
             case CHEMICAL_KEY, CHEMICAL_AMOUNT -> face.details().get("chemical").getAsBoolean();
+            case SOURCE_AMOUNT -> face.details().has("source") && face.details().get("source").getAsBoolean();
+            case MANA_AMOUNT -> face.details().has("mana") && face.details().get("mana").getAsBoolean();
             default -> false;
         };
     }
@@ -3842,6 +3967,8 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
             case FLUID_KEY, FLUID_AMOUNT_MB -> "fluid";
             case CHEMICAL_KEY, CHEMICAL_AMOUNT -> "chemical";
             case FE_AMOUNT -> "fe";
+            case SOURCE_AMOUNT -> "source";
+            case MANA_AMOUNT -> "mana";
             case REDSTONE_LEVEL -> redstoneOutput ? "redstoneOutput" : "";
             default -> "";
         };
@@ -3987,7 +4114,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
             graphics.fill(x + slot.x - 1, y + slot.y - 1, x + slot.x + 17, y + slot.y + 17, 0xFF656775);
             graphics.fill(x + slot.x, y + slot.y, x + slot.x + 16, y + slot.y + 16, 0xFF9698A5);
             if (slot.index >= DispatcherManagementMenu.FIRST_CARD && slot.index < menu.firstStorageSlot() + DispatcherManagementMenu.STORAGE_SIZE && !slot.hasItem())
-                drawCardOutline(graphics, x + slot.x, y + slot.y, programmer() && slot.index == DispatcherManagementMenu.FIRST_CARD);
+                drawCardOutline(graphics, x + slot.x, y + slot.y);
             if (!programmer() && slot.index == menu.labelGunSlot() && !slot.hasItem())
                 drawLabelGunOutline(graphics, x + slot.x, y + slot.y);
         }
@@ -4005,16 +4132,12 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
         graphics.fill(x + 5, y + 12, x + 9, y + 13, gray);
     }
 
-    private static void drawCardOutline(GuiGraphicsExtractor graphics, int x, int y, boolean paper) {
-        int color = paper ? 0xFFE0DEE0 : 0xFFBCD1C2;
-        int left = x + (paper ? 4 : 3);
-        int right = x + (paper ? 12 : 13);
-        graphics.fill(left, y + 3, right - 3, y + 4, color);
-        graphics.fill(left, y + 4, left + 1, y + 13, color);
-        graphics.fill(left, y + 12, right, y + 13, color);
-        graphics.fill(right - 1, y + 6, right, y + 12, color);
-        graphics.fill(right - 3, y + 4, right - 2, y + 6, color);
-        graphics.fill(right - 2, y + 5, right - 1, y + 6, color);
+    private static void drawCardOutline(GuiGraphicsExtractor graphics, int x, int y) {
+        if (net.neoforged.fml.ModList.get().isLoaded("integrateddynamics")) {
+            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, VARIABLE_CARD_OUTLINE, x, y, 0, 0, 16, 16, 16, 16);
+            return;
+        }
+        graphics.outline(x + 3, y + 3, 10, 10, 0xFFBCD1C2);
     }
 
     private boolean overCardBinding(double x, double y) {
@@ -4403,13 +4526,15 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
 
             graphics.fill(x, y, x + 144, y + 52, 0xFF303340);
             graphics.fill(x + 2, y + 2, x + 142, y + 50, 0xFFCCD0DC);
-            var prompt = deletion == Deletion.SFM ? tr("sfm.clear_confirm", "Clear SFM data and routes?")
+            var prompt = deletion == Deletion.SFM ? codeText("clear_confirm", "Clear SFM data and routes?")
                 : tr("workspace.delete_prompt", "Delete channel %s?", selectedChannel);
             graphics.centeredText(font, prompt, x + 72, y + 10, 0xFFFFFFFF);
-            graphics.fill(x + 6, y + 28, x + 70, y + 47, 0xFF725450);
-            graphics.fill(x + 74, y + 28, x + 138, y + 47, 0xFF555D6E);
-            graphics.centeredText(font, tr("workspace.delete_yes", "Yes"), x + 38, y + 33, 0xFFFFFFFF);
-            graphics.centeredText(font, tr("workspace.delete_no", "No"), x + 106, y + 33, 0xFFFFFFFF);
+            ZhiziPanelTheme.button(graphics, x + 6, y + 28, 64, 19, true,
+                mouseX >= x + 6 && mouseX < x + 70 && mouseY >= y + 28 && mouseY < y + 47, false, false);
+            ZhiziPanelTheme.button(graphics, x + 74, y + 28, 64, 19, true,
+                mouseX >= x + 74 && mouseX < x + 138 && mouseY >= y + 28 && mouseY < y + 47, false, false);
+            drawCellText(graphics, tr("workspace.delete_yes", "Yes").getString(), x + 38, y + 33, 0xFF913C3C);
+            drawCellText(graphics, tr("workspace.delete_no", "No").getString(), x + 106, y + 33, ZhiziPanelTheme.BUTTON_TEXT);
             graphics.pose().popMatrix();
         }
         if (!programmer() && form == null && portDraft != null && portDraft.mode != null
@@ -4419,7 +4544,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
                 .map(slot -> slot.getItem()).filter(item -> bound.equals(cn.blockforge.zhizi.item.DispatchCardItem.id(item)))
                 .findFirst().orElse(ItemStack.EMPTY);
             if (stack.isEmpty()) {
-                drawCardOutline(graphics, leftPos + ioX() + 1, topPos + footerY() + 3, false);
+                drawCardOutline(graphics, leftPos + ioX() + 1, topPos + footerY() + 3);
                 if (bound != null) graphics.fill(leftPos + ioX() + 13, topPos + footerY() + 14, leftPos + ioX() + 16, topPos + footerY() + 17, 0xFFC86B56);
             } else graphics.item(stack, leftPos + ioX() + 1, topPos + footerY() + 3);
             if (overCardBinding(mouseX, mouseY) && bound != null && stack.isEmpty()) {
@@ -4431,8 +4556,8 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
                 var slot = menu.slots.get(index);
                 if (slot.hasItem() || !isHovering(slot.x, slot.y, 16, 16, mouseX, mouseY)) continue;
                 graphics.setTooltipForNextFrame(font, index == DispatcherManagementMenu.FIRST_CARD
-                    ? tr("programmer.paper", "Insert one paper to encode")
-                    : tr("programmer.read", "Insert a dispatch card to read or edit"), mouseX, mouseY);
+                    ? tr("programmer.paper", "Insert a blank Integrated Dynamics variable card")
+                    : tr("programmer.read", "Insert a programmed variable card to read or edit"), mouseX, mouseY);
             }
         }
         if (draggingCard && !draggedCard.isEmpty())
@@ -4450,7 +4575,7 @@ public final class DispatcherManagementScreen extends AbstractContainerScreen<Di
     private Component statusLine() {
         var pending = model.pending();
         if (pendingSfmImport != null || pending != null && pending.operation() == ManagementRequest.Operation.SFM_IMPORT)
-            return tr("sfm.importing", "Importing SFM…");
+            return codeText("importing", "Importing SFM…");
         if (!localError.isEmpty()) return UiText.status(localError);
         if (model.staleDraft() && model.dirty()) return tr("workspace.stale", "The saved program changed. Reload to edit it.");
         if (model.dirty() && !programmer()) return tr("workspace.draft", "Unsaved draft");

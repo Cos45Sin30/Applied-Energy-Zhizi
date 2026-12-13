@@ -47,7 +47,13 @@ public final class EntryDraft {
         public Transfer(Program.Transfer value){id=value.id();type=value.amountType();selector=value.selector();first=""+value.firstSlot();last=""+value.lastSlot();priority=""+value.priority();mark=value.mark();
             amount=ExpressionDraft.Node.from(value.amountPerRun());retain=ExpressionDraft.Node.from(value.retainAtSource());sources.addAll(value.sources());targets.addAll(value.targets());}
         public static Transfer create(ValueType type){
-            return new Transfer(new Program.Transfer(UUID.randomUUID(),type,type==ValueType.FE_AMOUNT?"fe":type==ValueType.CHEMICAL_AMOUNT?"":type==ValueType.FLUID_AMOUNT_MB?"minecraft:water":"minecraft:stone",
+            String selector = switch (type) {
+                case FE_AMOUNT -> "fe";
+                case SOURCE_AMOUNT, MANA_AMOUNT, CHEMICAL_AMOUNT -> "";
+                case FLUID_AMOUNT_MB -> "minecraft:water";
+                default -> "minecraft:stone";
+            };
+            return new Transfer(new Program.Transfer(UUID.randomUUID(),type,selector,
                 ExpressionDraft.literal(UUID.randomUUID(),type,"1"),ExpressionDraft.literal(UUID.randomUUID(),type,"0"),List.of(),List.of(),-1,-1,0));
         }
         @Override public UUID id(){return id;}

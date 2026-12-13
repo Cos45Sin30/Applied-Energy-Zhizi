@@ -732,8 +732,8 @@ public final class DispatcherBlockEntity extends ZhiziDeviceBlockEntity implemen
             int slot = entry.getIntOr("slot", 0);
             if (slot < 0 || slot >= dispatchCards.getContainerSize()) continue;
             var item = cn.blockforge.zhizi.persistence.CompoundTags.loadItem(registries, entry.getCompoundOrEmpty("item"));
-            if (item.getItem() instanceof cn.blockforge.zhizi.item.DispatchCardItem)
-                dispatchCards.setItem(slot, item.copyWithCount(1));
+            if (cn.blockforge.zhizi.item.DispatchCardItem.isCard(item))
+                dispatchCards.setItem(slot, cn.blockforge.zhizi.item.DispatchCardItem.migrateLegacyCard(item).copyWithCount(1));
         }
         cachedCards = null;
         cachedSource = null;

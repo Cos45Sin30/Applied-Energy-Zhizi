@@ -1,6 +1,7 @@
 package cn.blockforge.zhizi.client.compat.jei;
 
 import cn.blockforge.zhizi.client.PinyinItemSearch;
+import cn.blockforge.zhizi.compat.IntegrationItems;
 import cn.blockforge.zhizi.client.screen.DispatcherManagementScreen;
 import cn.blockforge.zhizi.memo.MemoScreen;
 import mezz.jei.api.gui.handlers.IGhostIngredientHandler;
@@ -19,6 +20,7 @@ import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.runtime.IJeiRuntime;
+import mezz.jei.api.constants.VanillaTypes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -48,9 +50,16 @@ public final class ZhiziComputerJeiPlugin implements IModPlugin {
     public List<KnowledgeRef> ingredients(){return List.copyOf(ingredients);}
     public Identifier getPluginUid(){return Identifier.parse("zhizi:computer_jei");}
     @Override public void registerIngredientAliases(IIngredientAliasRegistration registration) {
+        var hidden = IntegrationItems.hiddenFromJei().stream().map(ItemStack::getItem).collect(java.util.stream.Collectors.toSet());
         for (var item : BuiltInRegistries.ITEM) {
             if (!BuiltInRegistries.ITEM.getKey(item).getNamespace().equals("zhizi")) continue;
+            if (hidden.contains(item)) continue;
             var aliases = PinyinItemSearch.itemAliases(item.getDefaultInstance());
+            if (item instanceof cn.blockforge.zhizi.item.KnowledgeBookItem book) {
+                var terms = new ArrayList<>(aliases);
+                terms.add(book.subjectLabel().getString());
+                aliases = terms;
+            }
             if (!aliases.isEmpty()) registration.addAliases(item, aliases);
         }
     }
@@ -94,9 +103,26 @@ public final class ZhiziComputerJeiPlugin implements IModPlugin {
             });
     }
     @Override public void registerIngredients(IModIngredientRegistration registration){registration.register(KNOWLEDGE,List.of(),new Helper(),new Renderer(),PublicKnowledgeIdCodec.CODEC.xmap(KnowledgeRef::new,KnowledgeRef::id));}
-    @Override public void registerCategories(IRecipeCategoryRegistration registration){var gui=registration.getJeiHelpers().getGuiHelper();registration.addRecipeCategories(new Category(gui.createDrawableItemStack(new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse("zhizi:overclock_inference"))))));}
-    @Override public void registerRecipeCatalysts(IRecipeCatalystRegistration registration){registration.addRecipeCatalysts(INFERENCE,BuiltInRegistries.ITEM.getValue(Identifier.parse("zhizi:overclock_inference")));}
-    @Override public void onRuntimeAvailable(IJeiRuntime r){runtime=r;active=this;epoch=-1;lastRequest=0;types.clear();pages=List.of();ingredients=List.of();icons.clear();assembler.clear();PublicComputerDefinitionsPayloads.receiveWith(this::receive);PublicDefinitionClientEvents.updateWith(this::poll);poll();}
+    @Override public void registerCategories(IRecipeCategoryRegistration registration){
+        if (!IntegrationItems.knowledgeAvailable()) return;
+        var gui=registration.getJeiHelpers().getGuiHelper();
+        registration.addRecipeCategories(new Category(gui.createDrawableItemStack(new ItemStack(
+            BuiltInRegistries.ITEM.getValue(Identifier.parse("zhizi:overclock_inference"))))));
+    }
+    @Override public void registerRecipeCatalysts(IRecipeCatalystRegistration registration){
+        if (IntegrationItems.knowledgeAvailable())
+            registration.addRecipeCatalysts(INFERENCE,BuiltInRegistries.ITEM.getValue(Identifier.parse("zhizi:overclock_inference")));
+    }
+    @Override public void onRuntimeAvailable(IJeiRuntime r){
+        var hidden = IntegrationItems.hiddenFromJei();
+        if (!hidden.isEmpty()) r.getIngredientManager().removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, hidden);
+        if (IntegrationItems.knowledgeAvailable()) {
+            runtime=r;active=this;epoch=-1;lastRequest=0;types.clear();pages=List.of();ingredients=List.of();icons.clear();assembler.clear();
+            PublicComputerDefinitionsPayloads.receiveWith(this::receive);
+            PublicDefinitionClientEvents.updateWith(this::poll);
+            poll();
+        }
+    }
     @Override public void onRuntimeUnavailable(){PublicDefinitionClientEvents.updateWith(()->{});PublicComputerDefinitionsPayloads.receiveWith(p->{});assembler.clear();icons.clear();types.clear();pages=List.of();ingredients=List.of();runtime=null;if(active==this)active=null;}
     private void poll(){var client=Minecraft.getInstance();if(runtime==null||client.level==null||client.getConnection()==null)return;long now=System.nanoTime();if(lastRequest==0||now-lastRequest>=5_000_000_000L){lastRequest=now;PublicComputerDefinitionsPayloads.request(epoch);}}
     private void receive(PublicComputerDefinitionsPayloads.Page p){if(runtime==null||Minecraft.getInstance().level==null||p.epoch()<epoch)return;try{assembler.accept(p.generation(),p.epoch(),p.index(),p.count(),p.body()).ifPresent(this::install);}catch(RuntimeException invalid){assembler.clear();System.getLogger("zhizi.jei").log(System.Logger.Level.WARNING,"Rejected public definition page: "+invalid.getMessage());}}

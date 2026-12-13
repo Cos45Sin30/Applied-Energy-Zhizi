@@ -1,0 +1,186 @@
+{
+  "size": 64,
+  "registered": true,
+  "books": [
+    {
+      "id": "book_crypto_caesar",
+      "subject": "CRYPTOGRAPHY",
+      "motif": "crypto_caesar",
+      "source": "https://www.gutenberg.org/files/6400/6400-h/6400-h.htm"
+    },
+    {
+      "id": "book_crypto_solution_caesar",
+      "subject": "CRYPTOGRAPHY",
+      "motif": "crypto_solution_caesar",
+      "source": "game-fiction:zhizi"
+    },
+    {
+      "id": "book_crypto_vigenere",
+      "subject": "CRYPTOGRAPHY",
+      "motif": "crypto_vigenere",
+      "source": "https://www.britannica.com/topic/Vigenere-cipher"
+    },
+    {
+      "id": "book_crypto_solution_vigenere",
+      "subject": "CRYPTOGRAPHY",
+      "motif": "crypto_solution_vigenere",
+      "source": "game-fiction:zhizi"
+    },
+    {
+      "id": "book_crypto_one_time_pad",
+      "subject": "CRYPTOGRAPHY",
+      "motif": "crypto_one_time_pad",
+      "source": "https://patents.google.com/patent/US1310719A/en"
+    },
+    {
+      "id": "book_crypto_solution_one_time_pad",
+      "subject": "CRYPTOGRAPHY",
+      "motif": "crypto_solution_one_time_pad",
+      "source": "game-fiction:zhizi"
+    },
+    {
+      "id": "book_crypto_des",
+      "subject": "CRYPTOGRAPHY",
+      "motif": "crypto_des",
+      "source": "https://csrc.nist.gov/pubs/fips/46-3/final"
+    },
+    {
+      "id": "book_crypto_solution_des",
+      "subject": "CRYPTOGRAPHY",
+      "motif": "crypto_solution_des",
+      "source": "game-fiction:zhizi"
+    },
+    {
+      "id": "book_crypto_aes",
+      "subject": "CRYPTOGRAPHY",
+      "motif": "crypto_aes",
+      "source": "https://csrc.nist.gov/pubs/fips/197/final"
+    },
+    {
+      "id": "book_crypto_solution_aes",
+      "subject": "CRYPTOGRAPHY",
+      "motif": "crypto_solution_aes",
+      "source": "game-fiction:zhizi"
+    },
+    {
+      "id": "book_crypto_chacha20",
+      "subject": "CRYPTOGRAPHY",
+      "motif": "crypto_chacha20",
+      "source": "https://www.rfc-editor.org/rfc/rfc8439"
+    },
+    {
+      "id": "book_crypto_solution_chacha20",
+      "subject": "CRYPTOGRAPHY",
+      "motif": "crypto_solution_chacha20",
+      "source": "game-fiction:zhizi"
+    },
+    {
+      "id": "book_crypto_rsa",
+      "subject": "CRYPTOGRAPHY",
+      "motif": "crypto_rsa",
+      "source": "https://www.rfc-editor.org/rfc/rfc8017"
+    },
+    {
+      "id": "book_crypto_solution_rsa",
+      "subject": "CRYPTOGRAPHY",
+      "motif": "crypto_solution_rsa",
+      "source": "game-fiction:zhizi"
+    },
+    {
+      "id": "book_crypto_diffie_hellman",
+      "subject": "CRYPTOGRAPHY",
+      "motif": "crypto_diffie_hellman",
+      "source": "https://doi.org/10.1109/TIT.1976.1055638"
+    },
+    {
+      "id": "book_crypto_solution_diffie_hellman",
+      "subject": "CRYPTOGRAPHY",
+      "motif": "crypto_solution_diffie_hellman",
+      "source": "game-fiction:zhizi"
+    },
+    {
+      "id": "book_crypto_elliptic_curve",
+      "subject": "CRYPTOGRAPHY",
+      "motif": "crypto_elliptic_curve",
+      "source": "https://www.rfc-editor.org/rfc/rfc6090"
+    },
+    {
+      "id": "book_crypto_solution_elliptic_curve",
+      "subject": "CRYPTOGRAPHY",
+      "motif": "crypto_solution_elliptic_curve",
+      "source": "game-fiction:zhizi"
+    },
+    {
+      "id": "book_crypto_lattice",
+      "subject": "CRYPTOGRAPHY",
+      "motif": "crypto_lattice",
+      "source": "https://csrc.nist.gov/pubs/fips/203/final"
+    },
+    {
+      "id": "book_crypto_solution_lattice",
+      "subject": "CRYPTOGRAPHY",
+      "motif": "crypto_solution_lattice",
+      "source": "game-fiction:zhizi"
+    },
+    {
+      "id": "book_information_entropy",
+      "subject": "INFORMATION_THEORY",
+      "motif": "information_entropy",
+      "source": "https://doi.org/10.1002/j.1538-7305.1948.tb01338.x"
+    },
+    {
+      "id": "book_information_self_information",
+      "subject": "INFORMATION_THEORY",
+      "motif": "information_self_information",
+      "source": "https://doi.org/10.1002/j.1538-7305.1928.tb01236.x"
+    },
+    {
+      "id": "book_information_conditional_entropy",
+      "subject": "INFORMATION_THEORY",
+      "motif": "information_conditional_entropy",
+      "source": "https://doi.org/10.1002/j.1538-7305.1948.tb01338.x"
+    },
+    {
+      "id": "book_information_mutual_information",
+      "subject": "INFORMATION_THEORY",
+      "motif": "information_mutual_information",
+      "source": "https://doi.org/10.1002/j.1538-7305.1948.tb01338.x"
+    },
+    {
+      "id": "book_information_relative_entropy",
+      "subject": "INFORMATION_THEORY",
+      "motif": "information_relative_entropy",
+      "source": "https://doi.org/10.1214/aoms/1177729694"
+    },
+    {
+      "id": "book_information_source_coding",
+      "subject": "INFORMATION_THEORY",
+      "motif": "information_source_coding",
+      "source": "https://doi.org/10.1109/JRPROC.1952.273898"
+    },
+    {
+      "id": "book_information_channel_capacity",
+      "subject": "INFORMATION_THEORY",
+      "motif": "information_channel_capacity",
+      "source": "https://doi.org/10.1002/j.1538-7305.1948.tb01338.x"
+    },
+    {
+      "id": "book_information_hamming_code",
+      "subject": "INFORMATION_THEORY",
+      "motif": "information_hamming_code",
+      "source": "https://doi.org/10.1002/j.1538-7305.1950.tb00463.x"
+    },
+    {
+      "id": "book_information_rate_distortion",
+      "subject": "INFORMATION_THEORY",
+      "motif": "information_rate_distortion",
+      "source": "https://doi.org/10.1109/TIT.1959.1057524"
+    },
+    {
+      "id": "book_information_information_bottleneck",
+      "subject": "INFORMATION_THEORY",
+      "motif": "information_information_bottleneck",
+      "source": "https://arxiv.org/abs/physics/0004057"
+    }
+  ]
+}

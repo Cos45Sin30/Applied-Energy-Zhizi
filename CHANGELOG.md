@@ -1,5 +1,61 @@
 # 更新记录 / Changelog
 
+## 26.3.2 — 2026-12-14
+
+### 中文
+
+Minecraft 26.3，NeoForge。
+
+- 调配面板优化小窗口布局、设备筛选和 JEI 界面范围。支持复制 AEZZ 调配配置，集成动力联动采用变量卡。
+- 新增密码学、破解学说和信息论书籍数据，并补充中英文 GuideME。联动物品按实际安装的模组显示。
+- 接入魔源和魔力频道、设备端口及 ME 主网存储。对应 26.x 联动组合尚未实测。化学品调配暂不可用。
+
+### English
+
+Minecraft 26.3, NeoForge.
+
+- Improved compact Dispatch Panel layouts, device filtering, and JEI screen bounds. Added AEZZ configuration export and support for Integrated Dynamics Variable Cards.
+- Added cryptography, in-game cryptanalysis, and information theory book data, and expanded the Chinese and English GuideME pages. Integration items are shown according to the installed mods.
+- Added Source and Mana channel, device, and ME storage adapters. Compatible 26.x integrations have yet to be verified. Chemical routing is currently unavailable.
+
+## 26.2.2 — 2026-12-14
+
+### 中文
+
+Minecraft 26.2，NeoForge。
+
+- 调配面板优化小窗口布局、设备筛选和 JEI 界面范围。支持复制 AEZZ 调配配置，集成动力联动采用变量卡。
+- 新增密码学、破解学说和信息论书籍数据，并补充中英文 GuideME。联动物品按实际安装的模组显示。
+- 接入魔源和魔力频道、设备端口及 ME 主网存储。对应 26.x 联动组合尚未实测。化学品调配暂不可用。
+
+### English
+
+Minecraft 26.2, NeoForge.
+
+- Improved compact Dispatch Panel layouts, device filtering, and JEI screen bounds. Added AEZZ configuration export and support for Integrated Dynamics Variable Cards.
+- Added cryptography, in-game cryptanalysis, and information theory book data, and expanded the Chinese and English GuideME pages. Integration items are shown according to the installed mods.
+- Added Source and Mana channel, device, and ME storage adapters. Compatible 26.x integrations have yet to be verified. Chemical routing is currently unavailable.
+
+## 26.1.2 — 2026-12-14
+
+### 中文
+
+Minecraft 26.1.2，NeoForge。
+
+- 调配面板优化小窗口布局、设备筛选和 JEI 界面范围。支持复制 AEZZ 调配配置，集成动力联动采用变量卡。
+- 新增密码学、破解学说和信息论书籍数据，并补充中英文 GuideME。联动物品按实际安装的模组显示。
+- 接入魔源和魔力频道、设备端口及 ME 主网存储。对应 26.x 联动组合尚未实测。化学品调配暂不可用。
+- 修复手持逻辑调配面板时，线缆上已安装的面板闪动。保留放置预览。
+
+### English
+
+Minecraft 26.1.2, NeoForge.
+
+- Improved compact Dispatch Panel layouts, device filtering, and JEI screen bounds. Added AEZZ configuration export and support for Integrated Dynamics Variable Cards.
+- Added cryptography, in-game cryptanalysis, and information theory book data, and expanded the Chinese and English GuideME pages. Integration items are shown according to the installed mods.
+- Added Source and Mana channel, device, and ME storage adapters. Compatible 26.x integrations have yet to be verified. Chemical routing is currently unavailable.
+- Fixed a mounted panel flickering while holding a Dispatch Panel. The placement preview remains available.
+
 ## 26.3.1
 
 ### 中文

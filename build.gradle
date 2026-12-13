@@ -27,6 +27,7 @@ def targetJeiVersion = targetValue('jei_version')
 def targetJeiModrinthVersion = targetValue('jei_modrinth_version')
 
 sourceSets.main.java.srcDir(target == '26.1' ? 'src/mc26_1/java' : 'src/mc26_2/java')
+if (target == '26.1') sourceSets.main.resources.srcDir('src/mc26_1/resources')
 
 version = targetModVersion
 group = mod_group_id
@@ -203,7 +204,8 @@ processResources {
     def props = [minecraft_version: targetMinecraftVersion, minecraft_version_range: targetMinecraftVersionRange,
                  neo_version_range: targetNeoVersionRange, loader_version_range: loader_version_range,
                  mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: targetModVersion,
-                 mod_authors: mod_authors, ae2_version: targetAe2Version, guideme_version: targetGuideMeVersion]
+                 mod_authors: mod_authors, ae2_version: targetAe2Version, guideme_version: targetGuideMeVersion,
+                 legacy_outline_mixin: target == '26.1' ? '[[mixins]]\nconfig = "zhizi.outline.mixins.json"\n' : '']
     inputs.properties props
     filteringCharset = 'UTF-8'
     filesMatching('META-INF/neoforge.mods.toml') { expand props }

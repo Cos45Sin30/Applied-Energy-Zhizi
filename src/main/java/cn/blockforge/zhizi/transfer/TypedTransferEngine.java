@@ -39,7 +39,7 @@ public final class TypedTransferEngine {
             var lock=arbiter.acquire(sourceId,targetId);if(lock.isEmpty())return empty(intent,"BUSY_OR_SELF_TRANSFER");
             try(var lease=lock.get()) {
                 var source=typed(rawSource);var target=typed(rawTarget);var key=intent.key();
-                long capacity=switch(key.kind()){case ITEM->Math.multiplyExact((long)RecoveryLedger.ITEM_SLOTS,key.maxStackSize());case FLUID->(long)RecoveryLedger.FLUID_PARTITIONS*RecoveryLedger.MB_PER_PARTITION;case FE->RecoveryLedger.FE_CAPACITY;case CHEMICAL->(long)RecoveryLedger.CHEMICAL_PARTITIONS*RecoveryLedger.UNITS_PER_CHEMICAL_PARTITION;default->0;};
+                long capacity=switch(key.kind()){case ITEM->Math.multiplyExact((long)RecoveryLedger.ITEM_SLOTS,key.maxStackSize());case FLUID->(long)RecoveryLedger.FLUID_PARTITIONS*RecoveryLedger.MB_PER_PARTITION;case FE->RecoveryLedger.FE_CAPACITY;case SOURCE,MANA->RecoveryLedger.MAGIC_CAPACITY;case CHEMICAL->(long)RecoveryLedger.CHEMICAL_PARTITIONS*RecoveryLedger.UNITS_PER_CHEMICAL_PARTITION;default->0;};
                 if(capacity<=0)return empty(intent,"UNSUPPORTED_RESOURCE");long bounded=Math.min(intent.requested(),capacity);
                 var simulated=source.simulateExtract(key,bounded,budget);
                 sourceResult = observe(simulated, key, bounded, sourceResult);

@@ -81,7 +81,7 @@ public final class RecoveryStore implements RecoveryLedger {
         return q;
     }
     private static boolean fits(Map<ResourcePort.Key,Long> quantities) {
-        long slots=0,tanks=0,chemicals=0,fe=0;
+        long slots=0,tanks=0,chemicals=0,fe=0,source=0,mana=0;
         try {for(var row:quantities.entrySet()) {
             long n=row.getValue();if(n<0)return false;if(n==0)continue;
             switch(row.getKey().kind()) {
@@ -89,10 +89,12 @@ public final class RecoveryStore implements RecoveryLedger {
                 case FLUID -> tanks=Math.addExact(tanks,1+(n-1)/MB_PER_PARTITION);
                 case CHEMICAL -> chemicals=Math.addExact(chemicals,1+(n-1)/UNITS_PER_CHEMICAL_PARTITION);
                 case FE -> fe=Math.addExact(fe,n);
+                case SOURCE -> source=Math.addExact(source,n);
+                case MANA -> mana=Math.addExact(mana,n);
                 default -> {return false;}
             }
         }}catch(ArithmeticException ex){return false;}
-        return slots<=ITEM_SLOTS&&tanks<=FLUID_PARTITIONS&&chemicals<=CHEMICAL_PARTITIONS&&fe<=FE_CAPACITY;
+        return slots<=ITEM_SLOTS&&tanks<=FLUID_PARTITIONS&&chemicals<=CHEMICAL_PARTITIONS&&fe<=FE_CAPACITY&&source<=MAGIC_CAPACITY&&mana<=MAGIC_CAPACITY;
     }
     private static void valid(TransferReceipt r) {
         Objects.requireNonNull(r);Objects.requireNonNull(r.opId());Objects.requireNonNull(r.key());

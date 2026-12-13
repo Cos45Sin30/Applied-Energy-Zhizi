@@ -17,6 +17,11 @@ public final class ResourceSelector {
     public static ResourceSelector parse(ResourcePort.Kind kind,String text) {
         if(text==null||text.length()>1024)throw new IllegalArgumentException("INVALID_SELECTOR");
         if(kind==ResourcePort.Kind.FE){if(!text.isEmpty()&&!text.equals("fe")&&!text.equals("energy"))throw new IllegalArgumentException("INVALID_FE_SELECTOR");return exact(ResourceKeys.Energy.FE);}
+        var magic = ResourceKeys.Magic.forKind(kind);
+        if (magic != null) {
+            if (!text.isEmpty() && !text.equalsIgnoreCase(magic.name())) throw new IllegalArgumentException("INVALID_SELECTOR");
+            return exact(magic);
+        }
         if(text.isEmpty())throw new IllegalArgumentException("INVALID_SELECTOR");
         boolean tag=text.charAt(0)=='#';var id=Identifier.parse(tag?text.substring(1):text);
         if(kind==ResourcePort.Kind.CHEMICAL)throw new IllegalArgumentException("UNSUPPORTED_CHEMICAL");
@@ -35,7 +40,7 @@ public final class ResourceSelector {
     }
     /** AE's primary-key index narrows an ID query without merging native component variants. */
     public appeng.api.stacks.AEKey discoveryKey() {
-        if(exact!=null)return exact.kind()==ResourcePort.Kind.FE||exact.kind()==ResourcePort.Kind.CHEMICAL?null:ResourceKeys.nativeKey(exact);
+        if(exact!=null)return exact.kind()==ResourcePort.Kind.ITEM||exact.kind()==ResourcePort.Kind.FLUID?ResourceKeys.nativeKey(exact):null;
         if(tag||id==null)return null;
         if(kind==ResourcePort.Kind.ITEM)return net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(id).map(appeng.api.stacks.AEItemKey::of).orElse(null);
         if(kind==ResourcePort.Kind.FLUID)return net.minecraft.core.registries.BuiltInRegistries.FLUID.getOptional(id).map(appeng.api.stacks.AEFluidKey::of).orElse(null);

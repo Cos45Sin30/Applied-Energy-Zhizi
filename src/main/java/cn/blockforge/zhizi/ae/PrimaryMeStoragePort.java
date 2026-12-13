@@ -46,6 +46,7 @@ public final class PrimaryMeStoragePort implements MeStorageEndpoint<ResourcePor
     }
 
     private static AEKey nativeKey(ResourcePort.Key key) {
+        if (key instanceof ResourceKeys.Magic magic) return cn.blockforge.zhizi.compat.magic.MagicMeKeys.nativeKey(magic);
         if (key instanceof ResourceKeys.Chemical chemical) return MekanismMeKeys.nativeKey(chemical);
         if (key.kind() == Kind.ITEM || key.kind() == Kind.FLUID) return ResourceKeys.nativeKey(key);
         return null;
@@ -101,9 +102,11 @@ public final class PrimaryMeStoragePort implements MeStorageEndpoint<ResourcePor
         if (!b.consumeCapability()) return new Read<>(Status.BUDGET_EXHAUSTED, List.of());
         var inventory = grid.getStorageService().getCachedInventory();
         var amounts = new ArrayList<Amount<ResourcePort.Key>>();
-        if (!required.isEmpty()) {
-            if (required.size() > scans) return new Read<>(Status.INCOMPLETE, List.of());
-            for (var key : required) {
+        var magic = ResourceKeys.Magic.forKind(kind);
+        var keys = magic == null ? required : Set.<ResourcePort.Key>of(magic);
+        if (!keys.isEmpty()) {
+            if (keys.size() > scans) return new Read<>(Status.INCOMPLETE, List.of());
+            for (var key : keys) {
                 if (!b.consumeScannedSlot()) return new Read<>(Status.BUDGET_EXHAUSTED, List.of());
                 var nativeKey = nativeKey(key);
                 if (nativeKey == null) return new Read<>(Status.UNSUPPORTED, List.of());

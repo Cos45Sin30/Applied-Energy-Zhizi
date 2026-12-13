@@ -24,6 +24,22 @@ public final class ResourceKeys {
         public ResourcePort.Kind kind(){return ResourcePort.Kind.CHEMICAL;}
     }
     public enum Energy implements ResourcePort.Key { FE; public ResourcePort.Kind kind(){return ResourcePort.Kind.FE;} }
+    public enum Magic implements ResourcePort.Key {
+        SOURCE, MANA;
+
+        public ResourcePort.Kind kind() {
+            return this == SOURCE ? ResourcePort.Kind.SOURCE : ResourcePort.Kind.MANA;
+        }
+
+        public static Magic forKind(ResourcePort.Kind kind) {
+            return switch (kind) {
+                case SOURCE -> SOURCE;
+                case MANA -> MANA;
+                default -> null;
+            };
+        }
+    }
+
     public static AEKey nativeKey(ResourcePort.Key key) {
         if(key instanceof Item i)return i.nativeKey();if(key instanceof Fluid f)return f.nativeKey();
         throw new IllegalArgumentException("UNSUPPORTED_ME_RESOURCE");
@@ -40,7 +56,7 @@ public final class ResourceKeys {
             out.put("key", output.buildResult());
         }
         else if(key instanceof Chemical chemical)out.putString("chemical",chemical.id().toString());
-        else if(key!=Energy.FE)throw new IllegalArgumentException("UNKNOWN_RESOURCE_KEY");
+        else if(key!=Energy.FE && !(key instanceof Magic))throw new IllegalArgumentException("UNKNOWN_RESOURCE_KEY");
         return out;
     }
     public static ResourcePort.Key load(CompoundTag data,HolderLookup.Provider registries) {
@@ -49,6 +65,8 @@ public final class ResourceKeys {
             case "FLUID" -> new Fluid(Objects.requireNonNull(AEFluidKey.fromTag(cn.blockforge.zhizi.persistence.CompoundTags.input(data.getCompoundOrEmpty("key"), registries)),"INVALID_FLUID_KEY"));
             case "CHEMICAL" -> new Chemical(net.minecraft.resources.Identifier.parse(data.getStringOr("chemical", "")));
             case "FE" -> Energy.FE;
+            case "SOURCE" -> Magic.SOURCE;
+            case "MANA" -> Magic.MANA;
             default -> throw new IllegalArgumentException("UNKNOWN_RESOURCE_KEY");
         };
     }

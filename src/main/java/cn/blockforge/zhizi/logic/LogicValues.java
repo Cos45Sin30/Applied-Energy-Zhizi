@@ -7,7 +7,16 @@ public final class LogicValues {
     private LogicValues() {}
     public static boolean scalar(ValueType t) { return t == ValueType.INT64 || t == ValueType.DECIMAL; }
     public static boolean quantity(ValueType t) {
-        return t == ValueType.ITEM_AMOUNT || t == ValueType.FLUID_AMOUNT_MB || t == ValueType.FE_AMOUNT || t==ValueType.CHEMICAL_AMOUNT;
+        return t == ValueType.ITEM_AMOUNT || t == ValueType.FLUID_AMOUNT_MB || t == ValueType.FE_AMOUNT || t==ValueType.CHEMICAL_AMOUNT
+            || magicQuantity(t);
+    }
+    public static boolean magicQuantity(ValueType type) {
+        return type == ValueType.SOURCE_AMOUNT || type == ValueType.MANA_AMOUNT;
+    }
+    public static boolean meResource(ValueType type) {
+        return type == ValueType.ITEM_AMOUNT || type == ValueType.ITEM_KEY || type == ValueType.FLUID_AMOUNT_MB
+            || type == ValueType.FLUID_KEY || type == ValueType.CHEMICAL_AMOUNT || type == ValueType.CHEMICAL_KEY
+            || magicQuantity(type);
     }
     public static boolean ordered(ValueType t) { return scalar(t) || quantity(t) || t == ValueType.REDSTONE_LEVEL; }
     public static boolean valid(ValueType type, Object value) {
@@ -17,7 +26,7 @@ public final class LogicValues {
             case INT64 -> value instanceof Long;
             case DECIMAL -> value instanceof Double d && Double.isFinite(d);
             case STRING -> value instanceof String s && s.length() <= 1024;
-            case ITEM_AMOUNT, FLUID_AMOUNT_MB, FE_AMOUNT -> value instanceof Long n && n >= 0;
+            case ITEM_AMOUNT, FLUID_AMOUNT_MB, FE_AMOUNT, SOURCE_AMOUNT, MANA_AMOUNT -> value instanceof Long n && n >= 0;
             case REDSTONE_LEVEL -> value instanceof Long n && n >= 0 && n <= 15;
             case ENDPOINT_REF -> validEndpoint(value);
             case ITEM_KEY -> NativeTypes.item(value);

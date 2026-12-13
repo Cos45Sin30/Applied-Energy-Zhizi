@@ -9,6 +9,10 @@ import net.neoforged.fml.common.EventBusSubscriber;
 public final class ZhiziClient {
     private ZhiziClient() {}
     @net.neoforged.bus.api.SubscribeEvent
+    public static void tooltipComponents(net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent event) {
+        event.register(cn.blockforge.zhizi.item.KnowledgeBookItem.SubjectBadge.class, KnowledgeBookBadge::new);
+    }
+    @net.neoforged.bus.api.SubscribeEvent
     public static void reloadComputerResources(net.neoforged.neoforge.client.event.AddClientReloadListenersEvent event) {
         event.addListener(net.minecraft.resources.Identifier.parse("zhizi:computer_motifs"), new net.minecraft.server.packs.resources.SimplePreparableReloadListener<Boolean>() {
             @Override protected Boolean prepare(net.minecraft.server.packs.resources.ResourceManager manager, net.minecraft.util.profiling.ProfilerFiller profiler) { return Boolean.TRUE; }

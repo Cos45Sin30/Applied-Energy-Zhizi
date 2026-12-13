@@ -23,7 +23,13 @@ Devices run down the left side, and the numbered columns are logical channels. S
 
 Select a numbered channel header to edit its name, resource type, and enabled state. Its unit and bulk-fill buttons apply to eligible empty device cells. Reopening a panel restores the last channel, device, search, and scroll position for this client session.
 
-The 4 × 4 card inventory belongs to the selected ME Dispatcher. Encode a card at the [Logic Integration Panel](integration-panel.md), store it here, then drag it into the card slot of the device/channel cell it should control. Removing a stored card pauses its linked cells. Returning it restores their references. Right-click the cell's card slot to clear its reference. Old saved variables and rules stay inactive. Bind a newly encoded card to restore logic to an affected cell.
+Select a configured channel to show only its device cells. Selecting a channel with no configured cells opens the all-channel view while keeping that channel selected for editing. Select **∞** to open the all-channel view at any time. Compact windows show fewer channels and device rows at once. The scrollbars still reach the rest of the grid. Cyan highlights indicate the selected channel or option.
+
+### Copy dispatch code
+
+Click **⇧** to copy the selected dispatcher's saved configuration as Zhizi JSON. The document includes channels, device cells, filters, logic conditions and actions, and dispatch card definitions. The header identifies it with `"format": "zhizi:dispatch"` and `"version": 1`. Use it to read or share configurations. The import control reads supported SFM scripts. The script controls show SFM with the mod installed and AEZZ without it. The SFM sidebar requires the mod. In its absence, right-click a logic interface with an empty hand to edit its device labels.
+
+The 4 × 4 variable card inventory belongs to the selected ME Dispatcher. Encode an Integrated Dynamics variable card at the [Logic Integration Panel](integration-panel.md), store it here, then drag it into the variable card slot of the device/channel cell it should control. Removing a stored card pauses its linked cells. Returning it restores their references. Right-click the cell's card slot to clear its reference. Old saved variables and rules stay inactive. Bind a newly encoded card to restore logic to an affected cell.
 
 If nothing moves, check which side the machine exposes, whether the destination has room, and whether the channel and program are enabled. Use diagnostics to check the dispatcher connection and the latest transfer result.
 
@@ -37,7 +43,9 @@ Choose a world action or channel control under **Action type**. Attach a supply 
 
 ### Filters and channel controls
 
-Item, fluid, and chemical ports accept five filter groups on each end. A resource must satisfy each end's filter. A redstone insert port forwards the source strength when its level field is blank, or uses the configured value from 0 to 15.
+Item and fluid ports accept five filter groups on each end. A resource must satisfy each end's filter. A redstone insert port forwards the source strength when its level field is blank, or uses the configured value from 0 to 15.
+
+Choose **Output All** to extract any resource of the channel's type. Choose **Filtered Output** to show the extraction filter groups.
 
 Copy a channel and paste it into a completely empty channel. The channel delete button opens a small confirmation box. Both choices close the prompt.
 
@@ -47,13 +55,15 @@ A redstone channel relays a source face to the adjacent output block. For a reso
 
 With the rising-edge icon disabled, break, place, dispense and drop attempt once per configured interval while the trigger stays high. Zero means every game tick. Enable the icon to freeze the interval and attempt once per rising edge.
 
+The server commits the dispatchers' redstone outputs together, then samples inputs for the next game tick. When two dispatchers are linked by redstone, a rule running each tick on the second dispatcher reads the signal committed the previous tick.
+
 ### SFM labels and scripts
 
-Import and export supported scripts and edit device labels directly in Zhizi. The Label Gun and its slot are available when a compatible SFM version is installed.
+Zhizi includes supported SFM script import, export and device label editing. The Label Gun and its slot require a compatible SFM version.
 
-Right-click an ME Dispatcher with an SFM label gun to copy its label positions to that subnet. The dispatcher fills matching device cells for the imported script in the background, even with the panel closed. Logic interfaces match labels at their adjacent blocks, or by exact device name if no stored label matches. Select a device to add, remove, or find labels in the left sidebar. The label search accepts the original text, pinyin, and pinyin initials. Device tooltips show each label on a separate line. Devices without item icons display three label characters or the last two Chinese characters. The icon above the device search toggles whether the panel remembers that query. The gun slot beside Copy Script writes label names to the gun. The × beside the script controls clears imported labels, positions, queued routes, and imported channels after confirmation.
+Right-click an ME Dispatcher with an SFM label gun to copy its label positions to that subnet. The dispatcher fills matching device cells for the imported script in the background, even with the panel closed. Logic interfaces match labels at their adjacent blocks, or by exact device name if no stored label matches. Select a device to add, remove, or find labels in the left sidebar. The device and label searches both accept SFM labels, pinyin, and pinyin initials. Device tooltips show each label on a separate line. Devices without item icons display three label characters or the last two Chinese characters. The icon above the device search toggles whether the panel remembers that query. The gun slot beside **⇧** writes label names to the gun. The × beside the slot clears imported labels, positions, queued routes, and imported channels after confirmation.
 
-Label a device or cable directly touching the dispatcher on the main-network side. Its labels appear on the main ME row and match the device search. You can also import existing positions by using the label gun on the dispatcher. SFM routes and supported stock conditions use ME storage for these labels. Items and fluids are supported, and chemicals require the ME chemical integration.
+Label a device or cable directly touching the dispatcher on the main-network side. Its labels appear on the main ME row and match the device search. You can also import existing positions by using the label gun on the dispatcher. SFM routes and supported stock conditions use ME storage for these labels. This branch supports item and fluid storage.
 
 The clipboard import uses NAME as the title beside the device search. EVERY applies to the entire transfer route. EVERY REDSTONE PULSE reads the dispatcher input. Omitted faces and NULL SIDE map to the interface contact. Unsupported expressions report their source line.
 
@@ -69,8 +79,8 @@ The linked route and cell tooltip show whether a port filters resources. If the 
 
 A channel saves its default unit. Newly configured cells inherit it. Save Channel Interval sets the number of ticks between complete transfer attempts. An imported route can retain its own interval. Pulse-triggered routes wait for external redstone.
 
-Item, fluid, and chemical ports have five filter groups. Drag resources into their mark slots or enter a resource ID or #tag in a white-labeled field. The slot previews the matching resources. Use the black-labeled fields to exclude resource tags. Cells with several configured resources rotate their icons. A red outline indicates a blocked insertion. An orange outline indicates a blocked extraction.
+Item and fluid ports have five filter groups. Drag resources into their mark slots or enter a resource ID or #tag in a white-labeled field. The slot previews the matching resources. Use the black-labeled fields to exclude resource tags. Cells with several configured resources rotate their icons. A red outline indicates a blocked insertion. An orange outline indicates a blocked extraction.
 
 Multiple selectors of the same resource type on an SFM line fill separate filter groups. Each ME filter group has its own optional transfer maximum per cycle. A blank field allows all matching stock. If several groups match the same resource, the first group supplies its limit. A previous whole-port maximum can be cleared on that port.
 
-MekMM shell ports use the controller icon. Transfers use the exact shell position and contact face. Check the dedicated item, fluid, chemical and FE ports. Hover over the device to distinguish a dispatcher ownership conflict from a capability that is absent on the selected face.
+MekMM shell ports use the controller icon. Transfers use the exact shell position and contact face. Check the dedicated item, fluid and FE ports. Hover over the device to distinguish a dispatcher ownership conflict from a capability that is absent on the selected face.

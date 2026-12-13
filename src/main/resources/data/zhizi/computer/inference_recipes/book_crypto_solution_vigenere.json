@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "zhizi:book_inference/book_crypto_solution_vigenere",
+  "providerCondition": "limitism",
+  "inputs": [
+    {
+      "position": 0,
+      "type": "zhizi:books/zhizi/book_crypto_vigenere"
+    },
+    {
+      "position": 1,
+      "type": "zhizi:books/zhizi/book_information_entropy"
+    }
+  ],
+  "requiredCompute": 64,
+  "durationTicks": 220,
+  "memoryRU": 4,
+  "resultType": "zhizi:books/zhizi/book_crypto_solution_vigenere"
+}

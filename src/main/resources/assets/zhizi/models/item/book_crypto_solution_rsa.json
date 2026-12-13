@@ -1,0 +1,8 @@
+{
+  "parent": "zhizi:item/template/closed_knowledge_book",
+  "textures": {
+    "cover": "zhizi:item/books/book_crypto_solution_rsa",
+    "pages": "zhizi:item/books/pages",
+    "binding": "zhizi:item/books/cryptography"
+  }
+}

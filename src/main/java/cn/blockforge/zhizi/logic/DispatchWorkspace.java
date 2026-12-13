@@ -55,21 +55,23 @@ public record DispatchWorkspace(Map<Integer, Channel> channels, Map<UUID, Placem
             if (entry.getKey().endpointId() == null) throw new IllegalArgumentException("WORKSPACE_PORT");
             var channel = channels.get(entry.getKey().channel());
             if (channel == null || channel.kind() == null || !entry.getValue().supports(channel.kind())
-                || MAIN_NETWORK.equals(entry.getKey().face()) && (channel.kind() == ChannelKind.REDSTONE || channel.kind() == ChannelKind.ENERGY))
+                || MAIN_NETWORK.equals(entry.getKey().face()) && !channel.kind().supportsMe())
                 throw new IllegalArgumentException("WORKSPACE_PORT_TYPE");
         }
     }
 
     public enum ChannelKind {
-        ITEM(ValueType.ITEM_AMOUNT), FLUID(ValueType.FLUID_AMOUNT_MB), ENERGY(ValueType.FE_AMOUNT), CHEMICAL(ValueType.CHEMICAL_AMOUNT), REDSTONE(ValueType.REDSTONE_LEVEL), LOGIC(ValueType.BOOL);
+        ITEM(ValueType.ITEM_AMOUNT), FLUID(ValueType.FLUID_AMOUNT_MB), ENERGY(ValueType.FE_AMOUNT), CHEMICAL(ValueType.CHEMICAL_AMOUNT), REDSTONE(ValueType.REDSTONE_LEVEL), LOGIC(ValueType.BOOL), SOURCE(ValueType.SOURCE_AMOUNT), MANA(ValueType.MANA_AMOUNT);
         private final ValueType type;
         ChannelKind(ValueType type) { this.type = type; }
         public ValueType type() { return type; }
+        public boolean filterable() { return this == ITEM || this == FLUID || this == CHEMICAL; }
+        public boolean supportsMe() { return LogicValues.meResource(type); }
     }
     public static java.util.List<Long> units(ChannelKind kind) {
         return switch (kind) {
             case ITEM -> java.util.List.of(1L, 32L, 64L, 128L, 192L);
-            case FLUID, CHEMICAL, ENERGY -> java.util.List.of(1L, 1_000L, 1_000_000L);
+            case FLUID, CHEMICAL, ENERGY, SOURCE, MANA -> java.util.List.of(1L, 1_000L, 1_000_000L);
             case REDSTONE, LOGIC -> java.util.List.of(1L);
         };
     }
@@ -136,11 +138,11 @@ public record DispatchWorkspace(Map<Integer, Channel> channels, Map<UUID, Placem
         }
         public boolean supports(ChannelKind kind) {
             if (kind == ChannelKind.LOGIC || route != null && kind == ChannelKind.REDSTONE) return false;
-            if ((kind == ChannelKind.REDSTONE || kind == ChannelKind.ENERGY) && tagOutput != null) return false;
+            if (!kind.filterable() && tagOutput != null) return false;
             if (mode == IoMode.OFF) return true;
             if (kind == ChannelKind.REDSTONE) return !redstoneDispatch && filter().empty() && amount <= 15 && retain < Program.DEFAULT_INTERVAL_TICKS
                 && (signalLevel == null || mode == IoMode.INSERT && signalLevel >= 0 && signalLevel <= 15);
-            if (signalLevel != null || kind == ChannelKind.ENERGY && !filter().empty()) return false;
+            if (signalLevel != null || !kind.filterable() && !configuredFilter().empty()) return false;
             return amount > 0 && units(kind).contains(unit) && filter().supports(kind.type());
         }
     }
