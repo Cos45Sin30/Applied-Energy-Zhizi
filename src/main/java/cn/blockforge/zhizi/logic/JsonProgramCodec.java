@@ -584,7 +584,7 @@ public final class JsonProgramCodec implements ProgramCodec {
             JsonElement value = switch (l.type()) {
                 case BOOL -> new JsonPrimitive((Boolean) l.value());
                 case DECIMAL -> new JsonPrimitive((Double) l.value());
-                case INT64, ITEM_AMOUNT, FLUID_AMOUNT_MB, FE_AMOUNT, CHEMICAL_AMOUNT, REDSTONE_LEVEL -> new JsonPrimitive((Long) l.value());
+                case INT64, ITEM_AMOUNT, FLUID_AMOUNT_MB, FE_AMOUNT, CHEMICAL_AMOUNT, SOURCE_AMOUNT, MANA_AMOUNT, REDSTONE_LEVEL -> new JsonPrimitive((Long) l.value());
                 case STRING -> new JsonPrimitive((String) l.value());
                 case ENDPOINT_REF -> encodeEndpoint((EndpointRef) l.value());
                 case ITEM_KEY, FLUID_KEY, CHEMICAL_KEY -> { if (keys == null) throw invalid("literal.value", "REGISTRIES_REQUIRED"); yield keys.encode(l.type(), l.value()); }
@@ -612,7 +612,7 @@ public final class JsonProgramCodec implements ProgramCodec {
                 fields(o, path, "kind", "id", "type", "value"); ValueType t = type(o, "type", path); Object value;
                 value = switch (t) {
                     case BOOL -> bool(o, "value", path);
-                    case INT64, ITEM_AMOUNT, FLUID_AMOUNT_MB, FE_AMOUNT, CHEMICAL_AMOUNT, REDSTONE_LEVEL -> longNumber(o, "value", path);
+                    case INT64, ITEM_AMOUNT, FLUID_AMOUNT_MB, FE_AMOUNT, CHEMICAL_AMOUNT, SOURCE_AMOUNT, MANA_AMOUNT, REDSTONE_LEVEL -> longNumber(o, "value", path);
                     case DECIMAL -> {
                         var e = required(o, "value", path);
                         if (!e.isJsonPrimitive() || !e.getAsJsonPrimitive().isNumber()) throw invalid(path + ".value", "INVALID_LITERAL");
@@ -765,6 +765,7 @@ public final class JsonProgramCodec implements ProgramCodec {
             o.add("sources", sources); o.add("targets", targets);
             if (!t.sourceFilter().empty()) o.add("sourceFilter", encodeFilter(t.sourceFilter()));
             if (!t.targetFilter().empty()) o.add("targetFilter", encodeFilter(t.targetFilter()));
+            if (t.fillTargets()) o.addProperty("fillTargets", true);
         }
         return o;
     }
@@ -781,7 +782,7 @@ public final class JsonProgramCodec implements ProgramCodec {
             case "transfer" -> {
                 var fields = new ArrayList<>(List.of("kind", "id", "amountType", "selector", "amountPerRun", "retainAtSource",
                     "sources", "targets", "firstSlot", "lastSlot", "priority"));
-                for (String optional : List.of("mark", "sourceFilter", "targetFilter")) if (o.has(optional)) fields.add(optional);
+                for (String optional : List.of("mark", "sourceFilter", "targetFilter", "fillTargets")) if (o.has(optional)) fields.add(optional);
                 fields(o, path, fields.toArray(String[]::new));
                 List<EndpointRef> sources = endpoints(o, "sources", path), targets = endpoints(o, "targets", path);
                 yield new Program.Transfer(id, type(o, "amountType", path), string(o, "selector", path),
@@ -789,7 +790,8 @@ public final class JsonProgramCodec implements ProgramCodec {
                     expression(required(o, "retainAtSource", path), path + ".retainAtSource", 1, count), sources, targets,
                     integer(o, "firstSlot", path), integer(o, "lastSlot", path), integer(o, "priority", path),decodeMark(o,path),
                     o.has("sourceFilter") ? decodeFilter(o.getAsJsonObject("sourceFilter")) : ResourceFilter.EMPTY,
-                    o.has("targetFilter") ? decodeFilter(o.getAsJsonObject("targetFilter")) : ResourceFilter.EMPTY);
+                    o.has("targetFilter") ? decodeFilter(o.getAsJsonObject("targetFilter")) : ResourceFilter.EMPTY,
+                    o.has("fillTargets") && bool(o, "fillTargets", path));
             }
             default -> throw invalid(path + ".kind", "UNKNOWN_ACTION");
         };

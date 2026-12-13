@@ -58,6 +58,7 @@ public final class MekChemicalPort implements ResourcePort<ResourcePort.Key> {
     @Override public Result<ResourcePort.Key> extract(ResourcePort.Key k,long n){return extract0(k,n,budget(),false);}
     @Override public Result<ResourcePort.Key> simulateInsert(ResourcePort.Key k,long n){return insert0(k,n,budget(),true);}
     @Override public Result<ResourcePort.Key> insert(ResourcePort.Key k,long n){return insert0(k,n,budget(),false);}
+    @Override public int preparedInsertCalls() { return 2; }
     @Override public Result<ResourcePort.Key> simulateExtract(ResourcePort.Key k,long n,Evaluator.Budget b){return extract0(k,n,b,true);}
     @Override public Result<ResourcePort.Key> extract(ResourcePort.Key k,long n,Evaluator.Budget b){return extract0(k,n,b,false);}
     @Override public Result<ResourcePort.Key> simulateInsert(ResourcePort.Key k,long n,Evaluator.Budget b){return insert0(k,n,b,true);}

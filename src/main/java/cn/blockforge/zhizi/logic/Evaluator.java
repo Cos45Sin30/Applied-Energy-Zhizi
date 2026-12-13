@@ -29,6 +29,8 @@ public interface Evaluator {
         boolean consumeStep();
         default boolean consumeCapability() { return false; }
         default boolean consumeScannedSlot() { return false; }
+        /** Bounded runtime budgets report whether a transaction can reserve its commit calls. */
+        default boolean hasCapabilityCalls(int count) { return true; }
     }
     /** Single-dispatcher budget; an outer C4 world budget can wrap/forward these methods. */
     final class LimitedBudget implements Budget {
@@ -40,6 +42,7 @@ public interface Evaluator {
         }
         public boolean consumeStep() { if (steps == 0) return false; steps--; return true; }
         public boolean consumeCapability() { if (calls == 0) return false; calls--; return true; }
+        public boolean hasCapabilityCalls(int count) { return calls >= count; }
         public boolean consumeScannedSlot() { if (slots == 0) return false; slots--; return true; }
         public int remainingSteps() { return steps; }
         public int remainingCalls() { return calls; }

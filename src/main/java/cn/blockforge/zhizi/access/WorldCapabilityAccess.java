@@ -47,6 +47,8 @@ public final class WorldCapabilityAccess implements CapabilityAccess,AutoCloseab
         BlockPos pos=endpoint.targetPosition().immutable();
         BooleanSupplier stillLive=()->freshGate.getAsBoolean()&&claims.loaded(id)==endpoint
             &&endpoint.targetPosition().equals(pos)&&endpoint.resourceGate(host).permitsExecution();
+        var magic = ResourceKeys.Magic.forKind(kind);
+        if (magic != null) return cn.blockforge.zhizi.compat.magic.MagicSupport.port(magic, level, pos, face, stillLive);
         if(kind==ResourcePort.Kind.CHEMICAL){
             return cn.blockforge.zhizi.compat.mekanism.ChemicalSupport.port(level,pos,face,stillLive);
         }

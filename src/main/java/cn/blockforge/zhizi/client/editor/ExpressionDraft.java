@@ -20,7 +20,7 @@ public final class ExpressionDraft {
         Object value;
         try{value=switch(type){
             case BOOL->{if(!text.equals("true")&&!text.equals("false"))throw new IllegalArgumentException("INVALID_BOOL");yield Boolean.valueOf(text);}
-            case INT64,ITEM_AMOUNT,FLUID_AMOUNT_MB,FE_AMOUNT,CHEMICAL_AMOUNT,REDSTONE_LEVEL->Long.valueOf(text);
+            case INT64,ITEM_AMOUNT,FLUID_AMOUNT_MB,FE_AMOUNT,CHEMICAL_AMOUNT,SOURCE_AMOUNT,MANA_AMOUNT,REDSTONE_LEVEL->Long.valueOf(text);
             case DECIMAL->Double.valueOf(text);
             case STRING->text;
             case ENDPOINT_REF->endpoint(text);

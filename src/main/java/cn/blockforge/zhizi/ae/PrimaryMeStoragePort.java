@@ -5,6 +5,7 @@ import appeng.api.networking.security.IActionSource;
 import appeng.api.storage.StorageHelper;
 import appeng.api.stacks.AEKey;
 import cn.blockforge.zhizi.compat.mekanism.MekanismMeKeys;
+import cn.blockforge.zhizi.compat.magic.MagicMeKeys;
 import cn.blockforge.zhizi.access.*;
 import cn.blockforge.zhizi.logic.Evaluator;
 import java.util.*;
@@ -28,6 +29,7 @@ public final class PrimaryMeStoragePort implements MeStorageEndpoint<ResourcePor
     public Result<ResourcePort.Key> extract(ResourcePort.Key k,long n){return io(k,n,true,false,budget());}
     public Result<ResourcePort.Key> simulateInsert(ResourcePort.Key k,long n){return io(k,n,false,true,budget());}
     public Result<ResourcePort.Key> insert(ResourcePort.Key k,long n){return io(k,n,false,false,budget());}
+    @Override public int preparedInsertCalls() { return 4; }
     public Result<ResourcePort.Key> simulateExtract(ResourcePort.Key k,long n,Evaluator.Budget b){return io(k,n,true,true,b);}
     public Result<ResourcePort.Key> extract(ResourcePort.Key k,long n,Evaluator.Budget b){return io(k,n,true,false,b);}
     public Result<ResourcePort.Key> simulateInsert(ResourcePort.Key k,long n,Evaluator.Budget b){return io(k,n,false,true,b);}
@@ -47,6 +49,7 @@ public final class PrimaryMeStoragePort implements MeStorageEndpoint<ResourcePor
 
     private static AEKey nativeKey(ResourcePort.Key key) {
         if (key instanceof ResourceKeys.Chemical chemical) return MekanismMeKeys.nativeKey(chemical);
+        if (key instanceof ResourceKeys.Magic magic) return MagicMeKeys.nativeKey(magic);
         if (key.kind() == Kind.ITEM || key.kind() == Kind.FLUID) return ResourceKeys.nativeKey(key);
         return null;
     }
@@ -101,9 +104,11 @@ public final class PrimaryMeStoragePort implements MeStorageEndpoint<ResourcePor
         if (!b.consumeCapability()) return new Read<>(Status.BUDGET_EXHAUSTED, List.of());
         var inventory = grid.getStorageService().getCachedInventory();
         var amounts = new ArrayList<Amount<ResourcePort.Key>>();
-        if (!required.isEmpty()) {
-            if (required.size() > scans) return new Read<>(Status.INCOMPLETE, List.of());
-            for (var key : required) {
+        var magic = ResourceKeys.Magic.forKind(kind);
+        var keys = magic == null ? required : Set.<ResourcePort.Key>of(magic);
+        if (!keys.isEmpty()) {
+            if (keys.size() > scans) return new Read<>(Status.INCOMPLETE, List.of());
+            for (var key : keys) {
                 if (!b.consumeScannedSlot()) return new Read<>(Status.BUDGET_EXHAUSTED, List.of());
                 var nativeKey = nativeKey(key);
                 if (nativeKey == null) return new Read<>(Status.UNSUPPORTED, List.of());

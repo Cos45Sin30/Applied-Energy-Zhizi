@@ -36,6 +36,7 @@ public final class NativeResourcePort implements ResourcePort<ResourcePort.Key> 
     public Result<Key> extract(Key k,long n){return extract(k,n,defaultBudget());}
     public Result<Key> simulateInsert(Key k,long n){return simulateInsert(k,n,defaultBudget());}
     public Result<Key> insert(Key k,long n){return insert(k,n,defaultBudget());}
+    @Override public int preparedInsertCalls() { return kind == Kind.FE ? 3 : 2; }
     @Override public Read<Key> read(int limit,Evaluator.Budget b) {
         try {
             var p=handler(b);var amounts=new LinkedHashMap<Key,Long>();int count;

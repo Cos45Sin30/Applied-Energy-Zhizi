@@ -6,8 +6,26 @@ public final class ZhiziPanelTheme {
     public static final int GREEN = 0xFF244F43;
     public static final int WORKSPACE = 0xFFA2A5B7;
     public static final int REGION = 0xFFCCD0DC;
+    static final int BUTTON_TEXT = 0xFF223443;
+    static final int BUTTON_DISABLED_TEXT = 0xFF555D66;
 
     private ZhiziPanelTheme() {}
+
+    static void button(GuiGraphics gui, int x, int y, int width, int height,
+            boolean active, boolean hovered, boolean focused, boolean selected) {
+        int right = x + width;
+        int bottom = y + height;
+        int frame = focused && active ? 0xFF237982 : selected ? 0xFF3A7385 : 0xFF505861;
+        int top = !active ? 0xFFB8BABC : hovered ? 0xFFEEFCFF : selected ? 0xFFD7FAFC : 0xFFE8EEF1;
+        int middle = !active ? 0xFFACAFB2 : hovered ? 0xFFC6E2E9 : selected ? 0xFFADDCE3 : 0xFFC7D0D6;
+        int base = !active ? 0xFF888C90 : hovered ? 0xFF799DA9 : selected ? 0xFF6395A4 : 0xFF939FA9;
+        gui.fill(x, y, right, bottom, frame);
+        gui.fill(x + 1, y + 1, right - 1, bottom - 1, middle);
+        gui.fill(x + 1, y + 1, right - 1, y + 2, top);
+        gui.fill(x + 1, y + 2, x + 2, bottom - 2, top);
+        gui.fill(x + 1, bottom - 2, right - 1, bottom - 1, base);
+        if (selected) gui.fill(x + 2, bottom - 3, right - 2, bottom - 2, 0xFF4DADB7);
+    }
 
     public static void frame(GuiGraphics gui, int x, int y, int width, int height) {
         gui.fill(x - 6, y - 6, x + width + 6, y + height + 6, 0xFF303030);

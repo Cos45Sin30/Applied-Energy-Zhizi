@@ -199,6 +199,9 @@ public final class DispatcherRuntime implements AutoCloseable {
                             actual=result.getFirst();
                         } else actual=transfers.transferSingle(ready.rule().id(),rotatedReady,ready.snapshot(),frame.context(),transferBudget,feedback);
                         record(List.of(actual));
+                        if (cells != null && route == null && ready.rule().trigger() == Program.Trigger.LEVEL
+                            && actual.extracted() == 0 && actual.errorCode().equals("BUDGET_EXHAUSTED"))
+                            scheduler.retryLevelTransfer(ready.rule().id(), now);
                         if(!actual.errorCode().isEmpty()){
                             diagnostic(actual.errorCode(),ready.rule().id());
                             redstone.revokeRule(ready.rule().id());break;

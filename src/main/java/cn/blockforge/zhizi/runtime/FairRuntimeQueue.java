@@ -60,6 +60,7 @@ public final class FairRuntimeQueue {
         return new Evaluator.Budget() {
             public boolean consumeStep() { return slice.consumeStep(); }
             public boolean consumeScannedSlot() { return slice.consumeScannedSlot(); }
+            public boolean hasCapabilityCalls(int count) { return slice.active && slice.world[1] >= count; }
             public boolean consumeCapability() {
                 if (!slice.active || slice.world[1] == 0) return false;
                 slice.world[1]--;
@@ -75,6 +76,7 @@ public final class FairRuntimeQueue {
         Slice(int[] world){this.world=world;}
         public boolean consumeStep(){if(!active||steps==0||world[0]==0)return false;steps--;world[0]--;return true;}
         public boolean consumeCapability(){if(!active||calls==0||world[1]==0)return false;calls--;world[1]--;return true;}
+        public boolean hasCapabilityCalls(int count){return active&&calls>=count&&world[1]>=count;}
         public boolean consumeScannedSlot(){if(!active||scans==0)return false;scans--;return true;}
     }
 }

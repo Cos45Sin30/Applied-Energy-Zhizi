@@ -1,5 +1,23 @@
 # 更新记录 / Changelog
 
+## 1.12.0 — 2026-12-14
+
+### 中文
+
+Minecraft 1.21.1，NeoForge。
+
+- 修正红石调配切换后的搬运问题，更新调配面板布局、按键和代码复制。新增 AEZZ 配置导出，保留兼容的 SFM 脚本联动。
+- 逻辑集成面板使用集成动力变量卡，支持智子逻辑和集成动力常量。缺少前置时隐藏相关联动物品。
+- 接入 Ars Nouveau 魔源、Botania 魔力，以及兼容 AE2 附属的主网存储。新增 30 本书籍的数据和中英文 GuideME 说明。
+
+### English
+
+Minecraft 1.21.1, NeoForge.
+
+- Fixed resource routing after changing redstone mode, refreshed the panel and its controls, and added AEZZ configuration export alongside compatible SFM scripts.
+- The Logic Integration Panel uses Integrated Dynamics Variable Cards for Zhizi logic and Integrated Dynamics constants. Related integration items are hidden when their dependency is absent.
+- Added Ars Nouveau Source and Botania Mana routing with optional AE2 storage integrations, 30 book entries, and updated Chinese and English GuideME pages.
+
 ## 0.1.1 — 2026-12-09
 
 - Minecraft 1.21.1 的 NeoForge 依赖改为 `[21.1.169,21.2)`，修复 21.1.247 等补丁版本被拦截的问题。最低版本依据必需前置 AE2 19.2.20 的要求。

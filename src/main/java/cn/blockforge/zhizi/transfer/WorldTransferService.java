@@ -95,7 +95,11 @@ public final class WorldTransferService implements TransferService,AutoCloseable
             &&s.endpointInstances().equals(c.endpointInstances())&&s.endpointModeRevisions().equals(c.endpointModeRevisions());
     }
     private static ResourcePort.Kind kind(ValueType t) {
-        return switch(t){case ITEM_AMOUNT,ITEM_KEY->ResourcePort.Kind.ITEM;case FLUID_AMOUNT_MB,FLUID_KEY->ResourcePort.Kind.FLUID;case FE_AMOUNT->ResourcePort.Kind.FE;case CHEMICAL_AMOUNT,CHEMICAL_KEY->ResourcePort.Kind.CHEMICAL;default->throw new IllegalArgumentException("UNSUPPORTED_RESOURCE");};
+        return switch(t){case ITEM_AMOUNT,ITEM_KEY->ResourcePort.Kind.ITEM;case FLUID_AMOUNT_MB,FLUID_KEY->ResourcePort.Kind.FLUID;case FE_AMOUNT->ResourcePort.Kind.FE;case SOURCE_AMOUNT->ResourcePort.Kind.SOURCE;case MANA_AMOUNT->ResourcePort.Kind.MANA;case CHEMICAL_AMOUNT,CHEMICAL_KEY->ResourcePort.Kind.CHEMICAL;default->throw new IllegalArgumentException("UNSUPPORTED_RESOURCE");};
+    }
+    private static boolean supportsMainStorage(ResourcePort.Kind kind) {
+        return kind == ResourcePort.Kind.ITEM || kind == ResourcePort.Kind.FLUID || kind == ResourcePort.Kind.CHEMICAL
+            || ResourceKeys.Magic.forKind(kind) != null;
     }
     private static UUID id(EndpointRef ref){return ref instanceof EndpointRef.Me me?me.dispatcherId():((EndpointRef.Interface)ref).endpointId();}
     private BlockPos position(EndpointRef ref) {return ref instanceof EndpointRef.Me?host.getBlockPos():((LogicEndpoint)claims.loaded(id(ref))).targetPosition();}
@@ -192,7 +196,9 @@ public final class WorldTransferService implements TransferService,AutoCloseable
             if (!independentTargets) refs.addAll(targets);
             if (targets.isEmpty() || refs.stream().anyMatch(ref -> !endpoint(ref, c)))
                 return failure(rule, action.id(), c, "ENDPOINT_NOT_AVAILABLE_OR_BLOCKED");
-            for(var ref:refs)if(ref instanceof EndpointRef.Me&&kind!=ResourcePort.Kind.ITEM&&kind!=ResourcePort.Kind.FLUID&&kind!=ResourcePort.Kind.CHEMICAL)return failure(rule,action.id(),c,"UNSUPPORTED_ME_RESOURCE");
+            if (!supportsMainStorage(kind) && (action.sources().stream().anyMatch(EndpointRef.Me.class::isInstance)
+                    || targets.stream().anyMatch(EndpointRef.Me.class::isInstance)))
+                return failure(rule, action.id(), c, "UNSUPPORTED_ME_RESOURCE");
             UUID ledgerId=host.ensureResourceLedger();retryPending(budget);
             if(!saved.core().pending(ledgerId).isEmpty())return failure(rule,action.id(),c,"RECOVERY_PENDING");
             var selector=exact!=null?ResourceSelector.exact(exact):action.mark()!=null?ResourceSelector.marked(kind,action.mark())
@@ -319,9 +325,9 @@ public final class WorldTransferService implements TransferService,AutoCloseable
         if(original.pending()!=expectedPending)return new RecoveredDelivery("REVISION_CONFLICT",original);
         if(original.pending()==0)return new RecoveredDelivery("NO_PENDING",original);
         var kind=original.key().kind();
-        if(kind!=ResourcePort.Kind.ITEM&&kind!=ResourcePort.Kind.FLUID&&kind!=ResourcePort.Kind.FE&&kind!=ResourcePort.Kind.CHEMICAL
+        if(kind==ResourcePort.Kind.REDSTONE
             ||kind==ResourcePort.Kind.CHEMICAL&&!cn.blockforge.zhizi.compat.mekanism.ChemicalSupport.available()
-            ||destination instanceof EndpointRef.Me&&kind!=ResourcePort.Kind.ITEM&&kind!=ResourcePort.Kind.FLUID&&kind!=ResourcePort.Kind.CHEMICAL)
+            ||destination instanceof EndpointRef.Me&&!supportsMainStorage(kind))
             return new RecoveredDelivery("UNSUPPORTED_RESOURCE",original);
         var current=frame(actor,List.of(destination)).context();
         BooleanSupplier gate=()->player.isAlive()&&!player.isSpectator()&&player.serverLevel()==level
@@ -606,7 +612,7 @@ public final class WorldTransferService implements TransferService,AutoCloseable
         if(read.selector().equals("processing"))return new EvalResult.Unavailable<>("UNKNOWN_NO_PROCESSING_ADAPTER");
         try {
             var kind=kind(read.type());if(kind==ResourcePort.Kind.CHEMICAL&&!cn.blockforge.zhizi.compat.mekanism.ChemicalSupport.available())return new EvalResult.Unavailable<>("UNSUPPORTED_CHEMICAL");
-            if(read.endpoint() instanceof EndpointRef.Me&&kind!=ResourcePort.Kind.ITEM&&kind!=ResourcePort.Kind.FLUID&&kind!=ResourcePort.Kind.CHEMICAL)return new EvalResult.Unavailable<>("UNSUPPORTED_ME_RESOURCE");
+            if(read.endpoint() instanceof EndpointRef.Me&&!supportsMainStorage(kind))return new EvalResult.Unavailable<>("UNSUPPORTED_ME_RESOURCE");
             var selector=read.mark()!=null?ResourceSelector.marked(kind,read.mark()):ResourceSelector.parse(kind,read.selector());var port=port(read.endpoint(),kind,0,-1,selector.exactKey(),()->endpoint(read.endpoint(),context));
             if(port instanceof PrimaryMeStoragePort me)me.discover(selector.discoveryKey());
             var amounts=port.read(128,new Prepaid(budget));if(amounts.status()!=ResourcePort.Status.KNOWN)return new EvalResult.Unavailable<>(amounts.status().name());

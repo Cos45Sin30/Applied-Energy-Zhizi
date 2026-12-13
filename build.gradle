@@ -132,6 +132,10 @@ tasks.register('validateZhiziResources') {
         }
     }
 }
+tasks.named('check') { dependsOn 'test', 'validateZhiziResources' }
+
+// Prepare a complete, reusable normal-client launch manifest; never launch or package here.
+
 processResources {
     def props = [minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
                  neo_version_range: neo_version_range, loader_version_range: loader_version_range,

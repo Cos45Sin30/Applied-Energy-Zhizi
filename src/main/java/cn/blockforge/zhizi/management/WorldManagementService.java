@@ -24,6 +24,8 @@ public final class WorldManagementService implements ManagementService {
     private final ManagementSavedData config;
     private final SessionGate gate;
     private final ManagementCommandCodec commands;
+    private record CodeExport(UUID id, UUID dispatcher, Set<UUID> devices, long expires, byte[] bytes) {}
+    private CodeExport dispatchDownload;
     public WorldManagementService(ServerPlayer player,int container,ZhiziDeviceBlockEntity anchor){
         this(player,container,ManagementAnchor.of(anchor));
     }
@@ -63,7 +65,7 @@ public final class WorldManagementService implements ManagementService {
         return content.variable() != null ? content.variable().definition() : content.rule().condition();
     }
     public ManagementSession session(){return gate.session();}
-    public void close(){gate.close();}
+    public void close(){dispatchDownload = null;gate.close();}
     private boolean anchorAllowed(AccessPolicy.Permission permission){
         return ZhiziMembershipSavedData.get(level).writable() && anchor.allowed(player.getUUID(),permission);
     }
@@ -135,6 +137,7 @@ public final class WorldManagementService implements ManagementService {
         var previous = selected();
         if (previous != null && previous != host && player.containerMenu instanceof DispatcherManagementMenu menu)
             menu.selectUpgrades(previous, null);
+        if (previous != host) dispatchDownload = null;
         gate.select(dispatcher);config.remember(player.getUUID(),anchor.instanceId(),dispatcher);gate.touch(level.getGameTime());return result(EditResult.Code.OK);
     }
     private LinkedHashMap<UUID, MembershipStore.DeviceRecord> endpoints() {
@@ -388,6 +391,7 @@ public final class WorldManagementService implements ManagementService {
         if(!authorize(requestSession,request.mutation()))return empty(request,"INVALID_SESSION",false);
         try{
             if(request.operation()==ManagementRequest.Operation.SELECT){var result=selectInternal(request.target());return empty(request,result.code().name(),true);}
+            if (request.operation() == ManagementRequest.Operation.CODE_EXPORT) return dispatchCode(request);
             if (request.operation() == ManagementRequest.Operation.SFM_IMPORT || request.operation() == ManagementRequest.Operation.SFM_EXPORT)
                 return sfm(request);
             if (request.operation() == ManagementRequest.Operation.SFM_LABELS) return sfmLabelCatalog(request);
@@ -419,6 +423,125 @@ public final class WorldManagementService implements ManagementService {
                 ManagementRequest.Operation.DEVICES, request.expected(), 0, request.limit(), "", null, new JsonObject());
         }
         return request;
+    }
+
+    private ManagementSnapshot dispatchCode(ManagementRequest request) {
+        var dispatcher = selected();
+        if (dispatcher == null || programmer()) return empty(request, "NOT_AUTHORIZED", true);
+        if (request.target() == null) {
+            if (request.offset() != 0) return empty(request, "INVALID_CODE_PAGE", true);
+            dispatchDownload = null;
+            var saved = dispatcher.programs().compiled().map(ProgramValidator.CompiledPlan::source).orElse(null);
+            if (saved == null) {
+                if (dispatcher.programs().raw().length != 0) return empty(request, "PROGRAM_UNAVAILABLE", true);
+                saved = new Program(1, dispatcher.dispatcherId(), 0, false, List.of(), List.of(), DispatchWorkspace.EMPTY);
+            }
+            var cards = List.copyOf(dispatcher.cardContents().values());
+            if (!programAuthority(saved, VIEW) || cards.stream().anyMatch(card -> !expressionAuthority(cardExpression(card), VIEW, 1)))
+                return empty(request, "ENTRY_NOT_AUTHORIZED", true);
+            var workspace = saved.workspace();
+            var ids = new TreeSet<>(workspace.devices().keySet());
+            var cells = new ArrayList<>(workspace.ports().keySet());
+            cells.addAll(workspace.placements().values());
+            cells.addAll(workspace.logic().keySet());
+            for (var setting : workspace.logic().values()) {
+                var other = LogicChannel.other(setting);
+                if (other != null) cells.add(other);
+                if (setting instanceof LogicChannel.Trigger trigger && trigger.supply() != null) cells.add(trigger.supply());
+            }
+            for (var cell : cells) if (cell.endpointId() != null) ids.add(cell.endpointId());
+            var references = new HashSet<>(cn.blockforge.zhizi.runtime.DispatcherRuntime.references(saved));
+            for (var card : cards) {
+                var cardProgram = new Program(1, card.id(), 0, false,
+                    card.variable() == null ? List.of() : List.of(card.variable()),
+                    card.rule() == null ? List.of() : List.of(card.rule()));
+                references.addAll(cn.blockforge.zhizi.runtime.DispatcherRuntime.references(cardProgram));
+            }
+            for (var ref : references) if (ref instanceof EndpointRef.Interface endpoint) ids.add(endpoint.endpointId());
+            ids.addAll(endpoints().keySet());
+            ids.remove(dispatcher.dispatcherId());
+            if (!canReadCodeDevices(ids)) return empty(request, "ENTRY_NOT_AUTHORIZED", true);
+
+            var devices = new JsonObject();
+            var main = new JsonObject();
+            main.addProperty("kind", "me");
+            main.add("labels", codeStrings(new TreeSet<>(dispatcher.primarySfmLabels())));
+            devices.add(dispatcher.dispatcherId().toString(), main);
+            var membership = ZhiziMembershipSavedData.get(level).core();
+            for (var id : ids) {
+                var record = membership.record(id).orElseThrow();
+                var device = new JsonObject();
+                device.addProperty("kind", "interface");
+                device.addProperty("name", config.name(record.instanceId(), ""));
+                if (claims.loaded(id) instanceof LogicEndpoint endpoint) {
+                    device.add("labels", codeStrings(new TreeSet<>(displayedSfmLabels(dispatcher, endpoint, record.instanceId()))));
+                    endpoint.logic().displaySfmLabel().ifPresent(label -> device.addProperty("iconLabel", label));
+                }
+                devices.add(id.toString(), device);
+            }
+            var sfm = new JsonObject();
+            sfm.add("labels", codeStrings(dispatcher.sfmLabels()));
+            sfm.add("source", codeStrings(dispatcher.sfmDraftScript()));
+            var draftChannels = new JsonArray();
+            dispatcher.sfmDraftChannels().forEach(draftChannels::add);
+            sfm.add("draftChannels", draftChannels);
+            var importedChannels = new JsonArray();
+            new TreeSet<>(dispatcher.sfmImportedChannels()).forEach(importedChannels::add);
+            sfm.add("importedChannels", importedChannels);
+
+            var upgrades = new JsonArray();
+            if (dispatcher.ownsBreakUpgrades(player.getUUID())) {
+                for (var cell : workspace.logic().keySet()) {
+                    var items = dispatcher.breakUpgradeItems(cell);
+                    if (items.stream().allMatch(net.minecraft.world.item.ItemStack::isEmpty)) continue;
+                    for (int slot = 0; slot < items.size(); slot++) {
+                        var item = items.get(slot);
+                        if (item.isEmpty()) continue;
+                        var entry = new JsonObject();
+                        entry.addProperty("channel", cell.channel());
+                        entry.addProperty("endpoint", cell.endpointId().toString());
+                        entry.addProperty("face", cell.face());
+                        entry.addProperty("slot", slot);
+                        entry.addProperty("item", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item.getItem()).toString());
+                        upgrades.add(entry);
+                    }
+                }
+            }
+            byte[] bytes;
+            try {
+                bytes = DispatchCode.write(new JsonProgramCodec(new AeKeyJsonCodec(level.registryAccess())), saved,
+                    config.name(anchor.instanceId(), ""), cards, devices, sfm, upgrades, dispatcher.legacyProgramming());
+            } catch (IllegalArgumentException tooLarge) {
+                return empty(request, "CODE_TOO_LARGE", true);
+            }
+            dispatchDownload = new CodeExport(UUID.randomUUID(), dispatcher.dispatcherId(), Set.copyOf(ids),
+                level.getGameTime() + 1200, bytes);
+        }
+        var download = dispatchDownload;
+        if (download == null || !download.dispatcher().equals(dispatcher.dispatcherId())
+            || level.getGameTime() > download.expires()
+            || request.target() != null && !download.id().equals(request.target()))
+            return empty(request, "INVALID_CODE_PAGE", true);
+        if (!canReadCodeDevices(download.devices())) {
+            dispatchDownload = null;
+            return empty(request, "ENTRY_NOT_AUTHORIZED", true);
+        }
+        var details = DispatchCode.page(download.id(), download.bytes(), request.offset());
+        gate.touch(level.getGameTime());
+        var base = empty(request, "OK", true);
+        if (download.bytes().length - request.offset() <= DispatchCode.PAGE_BYTES) dispatchDownload = null;
+        return new ManagementSnapshot(base.containerId(), base.sessionId(), base.requestId(), base.selection(), base.operation(),
+            base.status(), base.revisions(), request.offset(), 0, base.canEdit(), base.canOwn(), List.of(), details);
+    }
+
+    private boolean canReadCodeDevices(Set<UUID> ids) {
+        return ids.stream().allMatch(id -> endpointAuthority(new EndpointRef.Interface(id), VIEW));
+    }
+
+    private static JsonArray codeStrings(Collection<String> values) {
+        var result = new JsonArray();
+        values.forEach(result::add);
+        return result;
     }
 
     private ManagementSnapshot sfmLabelCatalog(ManagementRequest request) {
@@ -668,6 +791,8 @@ public final class WorldManagementService implements ManagementService {
                 details.addProperty("meConnected", d.physicallyConnected(NodeRole.PRIMARY));
                 details.addProperty("meActive", d.primaryActive());
                 details.addProperty("meChemical", cn.blockforge.zhizi.compat.mekanism.MekanismMeKeys.available());
+                details.addProperty("meSource", cn.blockforge.zhizi.compat.magic.MagicMeKeys.supportsMainStorage(DispatchWorkspace.ChannelKind.SOURCE));
+                details.addProperty("meMana", cn.blockforge.zhizi.compat.magic.MagicMeKeys.supportsMainStorage(DispatchWorkspace.ChannelKind.MANA));
                 if (request.offset() == 0 && cn.blockforge.zhizi.compat.sfm.SfmLabels.available()) {
                     var labels = new JsonArray();
                     d.primarySfmLabels().forEach(labels::add);
@@ -895,12 +1020,10 @@ public final class WorldManagementService implements ManagementService {
             var contents = new cn.blockforge.zhizi.item.DispatchCardItem.Content(id, variable, rule);
             var current = cn.blockforge.zhizi.item.DispatchCardItem.read(menu.readCard(), level.registryAccess());
             boolean rewrite = current != null && id.equals(current.id());
-            if (!rewrite && !menu.paper().is(net.minecraft.world.item.Items.PAPER))
+            if (!rewrite && !cn.blockforge.zhizi.item.DispatchCardItem.canEncode(menu.paper()))
                 return result(EditResult.Code.VALIDATION_ERROR);
             if (dispatcher.cardContents().containsKey(id) || !expressionAuthority(cardExpression(contents), EDIT, 1))
                 return result(EditResult.Code.NOT_AUTHORIZED);
-            if (cn.blockforge.zhizi.item.DispatchCardItem.id(menu.paper()) != null && !rewrite)
-                return result(EditResult.Code.VALIDATION_ERROR);
             var inputs = new ArrayList<>(CardProgram.dependencies(cardExpression(contents), dispatcher.cardContents()));
             if (inputs.stream().anyMatch(input -> !expressionAuthority(input.definition(), EDIT, 1)))
                 return result(EditResult.Code.NOT_AUTHORIZED);
@@ -909,7 +1032,8 @@ public final class WorldManagementService implements ManagementService {
             if (new LogicValidator().validate(program, ProgramValidator.Catalog.standard(dispatcher.dispatcherId()),
                 cn.blockforge.zhizi.config.ExecutionLimits.DEFAULT).plan().isEmpty())
                 return result(EditResult.Code.VALIDATION_ERROR);
-            menu.encodeCard(cn.blockforge.zhizi.item.DispatchCardItem.create(contents, level.registryAccess()), rewrite);
+            var basis = rewrite ? menu.readCard() : menu.paper();
+            menu.encodeCard(cn.blockforge.zhizi.item.DispatchCardItem.create(contents, basis, level.registryAccess()), rewrite);
             gate.touch(level.getGameTime());
             return result(EditResult.Code.OK);
         } catch (IllegalArgumentException invalid) {
@@ -923,9 +1047,7 @@ public final class WorldManagementService implements ManagementService {
         var kind = workspace.channel(fill.channel()).kind();
         var cells = new ArrayList<DispatchWorkspace.Placement>();
         if (kind == null) return fill;
-        if (dispatcher.primaryActive() && (kind == DispatchWorkspace.ChannelKind.ITEM
-            || kind == DispatchWorkspace.ChannelKind.FLUID
-            || kind == DispatchWorkspace.ChannelKind.CHEMICAL && cn.blockforge.zhizi.compat.mekanism.MekanismMeKeys.available())) {
+        if (dispatcher.primaryActive() && cn.blockforge.zhizi.compat.magic.MagicMeKeys.supportsMainStorage(kind)) {
             cells.add(new DispatchWorkspace.Placement(fill.channel(), dispatcher.dispatcherId(), DispatchWorkspace.MAIN_NETWORK));
         }
         for (var record : endpoints().values().stream().sorted(Comparator.comparing(MembershipStore.DeviceRecord::deviceId)).toList()) {
@@ -944,6 +1066,8 @@ public final class WorldManagementService implements ManagementService {
                     case FLUID -> level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, target, side) != null;
                     case CHEMICAL -> cn.blockforge.zhizi.compat.mekanism.ChemicalSupport.hasPort(level, target, side);
                     case ENERGY -> level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, target, side) != null;
+                    case SOURCE, MANA -> magicPort(kind == DispatchWorkspace.ChannelKind.SOURCE
+                        ? cn.blockforge.zhizi.access.ResourceKeys.Magic.SOURCE : cn.blockforge.zhizi.access.ResourceKeys.Magic.MANA, target, side);
                     case LOGIC -> false;
                     case REDSTONE -> fill.mode() == DispatchWorkspace.IoMode.EXTRACT || side == endpoint.targetFace();
                 };
@@ -951,6 +1075,11 @@ public final class WorldManagementService implements ManagementService {
             }
         }
         return new EditCommand.FillWorkspacePorts(fill.channel(), fill.mode(), fill.unit(), cells);
+    }
+
+    private boolean magicPort(cn.blockforge.zhizi.access.ResourceKeys.Magic kind, net.minecraft.core.BlockPos pos,
+                             net.minecraft.core.Direction side) {
+        return cn.blockforge.zhizi.compat.magic.MagicSupport.hasPort(kind, level, pos, side);
     }
 
     private JsonArray machineFaces(LogicEndpoint endpoint, net.minecraft.core.BlockPos pos,
@@ -969,6 +1098,8 @@ public final class WorldManagementService implements ManagementService {
             face.addProperty("fluid",level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,pos,direction)!=null);
             face.addProperty("fe",level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK,pos,direction)!=null);
             face.addProperty("chemical",cn.blockforge.zhizi.compat.mekanism.ChemicalSupport.hasPort(level,pos,direction));
+            face.addProperty("source", magicPort(cn.blockforge.zhizi.access.ResourceKeys.Magic.SOURCE, pos, direction));
+            face.addProperty("mana", magicPort(cn.blockforge.zhizi.access.ResourceKeys.Magic.MANA, pos, direction));
             face.addProperty("redstoneOutput",contact&&!level.getBlockState(pos).isAir());
             face.addProperty("redstoneInput", level.getSignal(pos, direction.getOpposite()));
             if (contact) face.addProperty("redstoneLevel", endpoint.runtimeSignal());
@@ -1050,8 +1181,10 @@ public final class WorldManagementService implements ManagementService {
                 .thenComparing(DispatchWorkspace.Placement::toString)).toList();
     }
 
-    private static JsonArray encodeChannels(DispatchWorkspace workspace) {
+    private JsonArray encodeChannels(DispatchWorkspace workspace) {
         var settings = new JsonArray();
+        var occupied = new HashSet<Integer>();
+        visibleWorkspaceCells(workspace).forEach(cell -> occupied.add(cell.channel()));
         workspace.channels().entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(channel -> {
             var entry = new JsonObject();
             var value = channel.getValue();
@@ -1060,6 +1193,7 @@ public final class WorldManagementService implements ManagementService {
             entry.addProperty("enabled", value.enabled());
             entry.addProperty("interval", value.interval());
             entry.addProperty("unit", value.unit());
+            if (occupied.contains(channel.getKey())) entry.addProperty("hasCells", true);
             if (value.orderedOutputs()) entry.addProperty("orderedOutputs", true);
             if (value.kind() != null) entry.addProperty("kind", value.kind().name());
             settings.add(entry);

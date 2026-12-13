@@ -24,4 +24,5 @@ public interface RecoveryLedger {
     /** Chemical units are native Mek amounts; never share the fluid mB partitions. */
     int CHEMICAL_PARTITIONS=4,UNITS_PER_CHEMICAL_PARTITION=4000;
     long FE_CAPACITY=100000L;
+    long MAGIC_CAPACITY=1_000_000L;
 }

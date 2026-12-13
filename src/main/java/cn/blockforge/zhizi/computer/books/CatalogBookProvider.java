@@ -12,6 +12,18 @@ public final class CatalogBookProvider implements BookDescriptorProvider, BookRe
     private final BookCatalogParser.Adapter adapter;
     private final long epoch;
     public CatalogBookProvider(BookCatalogParser.Adapter adapter, long epoch) { this.adapter=adapter; this.epoch=epoch; }
+    public static SourceView zhiziSources() {
+        return source -> {
+            if (!"zhizi".equals(source.getNamespace())) return Optional.empty();
+            try (var stream = CatalogBookProvider.class.getResourceAsStream("/assets/zhizi/" + source.getPath())) {
+                if (stream == null) return Optional.empty();
+                var bytes = stream.readNBytes(BookCatalogParser.MAX_BYTES + 1);
+                return bytes.length <= BookCatalogParser.MAX_BYTES ? Optional.of(bytes) : Optional.empty();
+            } catch (java.io.IOException invalid) {
+                return Optional.empty();
+            }
+        };
+    }
     public static SourceView modSources(String modId) {
         return source -> {
             if (!ModList.get().isLoaded(modId)) return Optional.empty();

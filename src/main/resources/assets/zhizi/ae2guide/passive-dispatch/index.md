@@ -15,4 +15,6 @@ A passive dispatch network moves resources or relays redstone between devices on
 
 Keep the main network and subnet on separate cables. The logical channels in the panel organize dispatch operations. They are independent of the ME channels carried by the cable.
 
+See [Versions and Integrations](versions.md) for dependencies, script controls, and resources on 1.21.1 and 26.x.
+
 <SubPages />

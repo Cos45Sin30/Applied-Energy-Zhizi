@@ -11,6 +11,9 @@ public final class LogicScheduler implements RuleScheduler {
     private static long after(long now, int interval) {
         return now > Long.MAX_VALUE - interval ? Long.MAX_VALUE : now + interval;
     }
+    public void retryLevelTransfer(UUID rule, long now) {
+        nextDue.put(rule, after(now, 1));
+    }
     @Override public void resetAfterLoad(Program p, long now) {
         resetAfterLoad(p, p.rules().size() <= 64 ? DirectDispatch.rules(p, Map.of()) : List.of(), now);
     }

@@ -93,9 +93,7 @@ public final class LogicEvaluator implements Evaluator {
             if ((read.type() == ValueType.CHEMICAL_KEY || read.type() == ValueType.CHEMICAL_AMOUNT) && !chemicalValidated(e)) return error(e, "UNSUPPORTED_CHEMICAL");
             if (!LogicValues.validEndpoint(read.endpoint())) return error(e, "INVALID_ENDPOINT");
             if (read.endpoint() instanceof cn.blockforge.zhizi.access.EndpointRef.Me me) {
-                if (!read.isDispatcherRedstoneInput() && read.type() != ValueType.ITEM_AMOUNT && read.type() != ValueType.FLUID_AMOUNT_MB
-                    && read.type() != ValueType.ITEM_KEY && read.type() != ValueType.FLUID_KEY
-                    && read.type() != ValueType.CHEMICAL_KEY && read.type() != ValueType.CHEMICAL_AMOUNT) return error(e, "UNSUPPORTED_ME_RESOURCE");
+                if (!read.isDispatcherRedstoneInput() && !LogicValues.mainStorage(read.type())) return error(e, "UNSUPPORTED_ME_RESOURCE");
                 if (plan == null || plan.dispatcherId() == null || !plan.dispatcherId().equals(me.dispatcherId())) return error(e, "FOREIGN_DISPATCHER");
             }
             ReadKey key = new ReadKey(read.endpoint(), read.type(), read.selector(),read.mark());

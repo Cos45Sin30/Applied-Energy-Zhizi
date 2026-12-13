@@ -39,7 +39,7 @@ public final class TypedTransferEngine {
             var lock=arbiter.acquire(sourceId,targetId);if(lock.isEmpty())return empty(intent,"BUSY_OR_SELF_TRANSFER");
             try(var lease=lock.get()) {
                 var source=typed(rawSource);var target=typed(rawTarget);var key=intent.key();
-                long capacity=switch(key.kind()){case ITEM->Math.multiplyExact((long)RecoveryLedger.ITEM_SLOTS,key.maxStackSize());case FLUID->(long)RecoveryLedger.FLUID_PARTITIONS*RecoveryLedger.MB_PER_PARTITION;case FE->RecoveryLedger.FE_CAPACITY;case CHEMICAL->(long)RecoveryLedger.CHEMICAL_PARTITIONS*RecoveryLedger.UNITS_PER_CHEMICAL_PARTITION;default->0;};
+                long capacity=switch(key.kind()){case ITEM->Math.multiplyExact((long)RecoveryLedger.ITEM_SLOTS,key.maxStackSize());case FLUID->(long)RecoveryLedger.FLUID_PARTITIONS*RecoveryLedger.MB_PER_PARTITION;case FE->RecoveryLedger.FE_CAPACITY;case SOURCE,MANA->RecoveryLedger.MAGIC_CAPACITY;case CHEMICAL->(long)RecoveryLedger.CHEMICAL_PARTITIONS*RecoveryLedger.UNITS_PER_CHEMICAL_PARTITION;default->0;};
                 if(capacity<=0)return empty(intent,"UNSUPPORTED_RESOURCE");long bounded=Math.min(intent.requested(),capacity);
                 var simulated=source.simulateExtract(key,bounded,budget);
                 sourceResult = observe(simulated, key, bounded, sourceResult);
@@ -52,9 +52,22 @@ public final class TypedTransferEngine {
                 if(!valid(insert,requested))return empty(intent,status(insert).equals("KNOWN")?"PROVIDER_VIOLATION":status(insert));
                 if(insert.actual()>0&&!key.equals(insert.actualKey().orElse(null)))return empty(intent,"PROVIDER_VIOLATION");
                 requested=Math.min(requested,insert.actual());if(requested==0)return empty(intent,"TARGET_BLOCKED");
+                int insertCalls = target.preparedInsertCalls();
+                if (!budget.hasCapabilityCalls(insertCalls + 1)) return empty(intent,"BUDGET_EXHAUSTED");
                 if(!ledger.reserve(id,intent.opId(),key,requested))return empty(intent,"BUFFER_FULL");
                 if(!gate.getAsBoolean()){ledger.releaseReservation(id,intent.opId());return empty(intent,"BLOCKED");}
-                extractionStarted=true;var actual=source.extract(key,requested,budget);
+                // Keep the simulated destination's write budget available while the source revalidates.
+                var extractionBudget = new Evaluator.Budget() {
+                    public boolean consumeStep() { return budget.consumeStep(); }
+                    public boolean consumeScannedSlot() { return budget.consumeScannedSlot(); }
+                    public boolean consumeCapability() {
+                        return hasCapabilityCalls(1) && budget.consumeCapability();
+                    }
+                    public boolean hasCapabilityCalls(int count) {
+                        return budget.hasCapabilityCalls(insertCalls + count);
+                    }
+                };
+                extractionStarted=true;var actual=source.extract(key,requested,extractionBudget);
                 sourceResult = observe(actual, key, requested, sourceResult);
                 if(actual==null||actual.actual()<0||actual.actualKey()==null||(actual.actual()>0&&actual.actualKey().isEmpty())) {
                     var unknown=empty(intent,"EXTRACTION_RECEIPT_UNKNOWN");ledger.recordExtracted(id,unknown);ledger.fault(id,"EXTRACTION_RECEIPT_UNKNOWN");return unknown;
@@ -71,11 +84,24 @@ public final class TypedTransferEngine {
                 if(gate.getAsBoolean()) {
                     var accepted=target.insert(actualKey,receipt.pending(),budget);
                     targetResult = observe(accepted, actualKey, receipt.pending(), targetResult);
-                    if(ordinaryStop(accepted))return refund(id,receipt,source,gate,budget);
+                    if(ordinaryStop(accepted)) {
+                        receipt=receipt.amounts(actualKey,receipt.extracted(),0,0,status(accepted));
+                        ledger.update(id,receipt);
+                        return refund(id,receipt,source,gate,budget);
+                    }
                     if(!valid(accepted,receipt.pending())||(accepted.actual()>0&&!actualKey.equals(accepted.actualKey().orElse(null)))) {
                         noteReturn(id,receipt.opId(),accepted);ledger.fault(id,"INSERTION_RECEIPT_INVALID:"+(accepted==null?"null":accepted.actual()));receipt=receipt.amounts(actualKey,receipt.extracted(),0,0,"PROVIDER_VIOLATION");ledger.update(id,receipt);return receipt;
                     }
-                    receipt=receipt.amounts(actualKey,receipt.extracted(),accepted.actual(),0,accepted.actual()==receipt.extracted()?"":"RECOVERY_PENDING");ledger.update(id,receipt);
+                    receipt=receipt.amounts(actualKey,receipt.extracted(),accepted.actual(),0,
+                        accepted.actual()==receipt.extracted()?"":"RECOVERY_PENDING");ledger.update(id,receipt);
+                    if (accepted.actual() == 0) {
+                        var refunded = refund(id,receipt,source,gate,budget);
+                        if (refunded.pending() == 0 && refunded.errorCode().isEmpty()) {
+                            refunded = refunded.amounts(actualKey,refunded.extracted(),0,refunded.returned(),"TARGET_BLOCKED");
+                            ledger.update(id,refunded);
+                        }
+                        return refunded;
+                    }
                 }
                 return refund(id,receipt,source,gate,budget);
             }
@@ -115,7 +141,11 @@ public final class TypedTransferEngine {
         if(ordinaryStop(accepted))return r;
         if(!valid(accepted,r.pending())||(accepted.actual()>0&&!r.key().equals(accepted.actualKey().orElse(null)))) {
             noteReturn(id,r.opId(),accepted);ledger.fault(id,"REFUND_RECEIPT_INVALID:"+(accepted==null?"null":accepted.actual()));r=r.amounts(r.key(),r.extracted(),r.delivered(),r.returned(),"PROVIDER_VIOLATION");
-        } else r=r.amounts(r.key(),r.extracted(),r.delivered(),Math.addExact(r.returned(),accepted.actual()),accepted.actual()==r.pending()?"":"RECOVERY_PENDING");
+        } else {
+            String outcome = r.errorCode();
+            if (accepted.actual() == r.pending() && outcome.equals("RECOVERY_PENDING")) outcome = "";
+            r=r.amounts(r.key(),r.extracted(),r.delivered(),Math.addExact(r.returned(),accepted.actual()),outcome);
+        }
         ledger.update(id,r);return r;
     }
     public TransferReceipt retryPending(UUID id,UUID op,ResourcePort<?> source,BooleanSupplier gate,long tick,Evaluator.Budget budget) {

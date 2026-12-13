@@ -189,7 +189,7 @@ public final class DispatcherManagementMenu extends AbstractContainerMenu {
         return new net.minecraft.world.inventory.Slot(programmerSlots, programmingIndex, x, PROGRAM_SLOT_Y) {
             @Override public int getMaxStackSize() { return 1; }
             @Override public boolean mayPlace(ItemStack stack) {
-                if (programmingIndex == 0) return stack.is(net.minecraft.world.item.Items.PAPER);
+                if (programmingIndex == 0) return cn.blockforge.zhizi.item.DispatchCardItem.canEncode(stack);
                 return cn.blockforge.zhizi.item.DispatchCardItem.id(stack) != null;
             }
         };
@@ -212,12 +212,16 @@ public final class DispatcherManagementMenu extends AbstractContainerMenu {
         if (index >= FIRST_CARD) {
             if (!moveItemStackTo(stack, 0, FIRST_CARD, true)) return ItemStack.EMPTY;
         } else {
-            int start = wire.programmer() && stack.is(net.minecraft.world.item.Items.PAPER) ? FIRST_CARD : firstStorageSlot();
+            int start = firstStorageSlot();
+            if (wire.programmer()) {
+                if (cn.blockforge.zhizi.item.DispatchCardItem.canEncode(stack)) start = FIRST_CARD;
+                else if (cn.blockforge.zhizi.item.DispatchCardItem.id(stack) != null) start = FIRST_CARD + 1;
+            }
             if (!wire.programmer() && stack.getItem() instanceof cn.blockforge.zhizi.item.BreakUpgradeItem)
                 start = firstUpgradeSlot();
             if (!wire.programmer() && cn.blockforge.zhizi.compat.sfm.SfmLabels.isGun(stack))
                 start = labelGunSlot();
-            int end = start == FIRST_CARD && wire.programmer() ? start + 1
+            int end = wire.programmer() && start < firstStorageSlot() ? start + 1
                 : Math.min(start == firstStorageSlot() ? start + STORAGE_SIZE : slots.size(), slots.size());
             if (!moveItemStackTo(stack, start, end, false)
                 && !moveItemStackTo(stack,index<27?27:0,index<27?36:27,false)) return ItemStack.EMPTY;

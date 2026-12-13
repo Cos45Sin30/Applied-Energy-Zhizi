@@ -4,6 +4,7 @@ import cn.blockforge.zhizi.Zhizi;
 import cn.blockforge.zhizi.block.*;
 import cn.blockforge.zhizi.blockentity.*;
 import cn.blockforge.zhizi.item.*;
+import cn.blockforge.zhizi.item.KnowledgeBookItem;
 import cn.blockforge.zhizi.menu.DispatcherManagementMenu;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -44,8 +45,12 @@ public final class ZhiziRegistries {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DispatcherBlockEntity>> DISPATCHER_BE = BLOCK_ENTITIES.register("dispatcher", () -> BlockEntityType.Builder.of(DispatcherBlockEntity::new, DISPATCHER.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<LogicInterfaceBlockEntity>> LOGIC_INTERFACE_BE = BLOCK_ENTITIES.register("logic_interface", () -> BlockEntityType.Builder.of(LogicInterfaceBlockEntity::new, LOGIC_INTERFACE.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DispatchPanelBlockEntity>> DISPATCH_PANEL_BE = BLOCK_ENTITIES.register("dispatch_panel", () -> BlockEntityType.Builder.of(DispatchPanelBlockEntity::new, DISPATCH_PANEL.get()).build(null));
+    // Retained to deserialize the original card ID in existing worlds.
     public static final DeferredHolder<Item, Item> DISPATCH_CARD = ITEMS.register("dispatch_card",
         () -> new cn.blockforge.zhizi.item.DispatchCardItem(new Item.Properties().stacksTo(1)));
+    public static final java.util.List<DeferredHolder<Item, KnowledgeBookItem>> KNOWLEDGE_BOOKS =
+        KnowledgeBookItem.BOOKS.stream().map(book -> ITEMS.register(
+            net.minecraft.resources.ResourceLocation.parse(book.item()).getPath(), () -> new KnowledgeBookItem(book))).toList();
     public static final java.util.List<DeferredHolder<Item, BreakUpgradeItem>> BREAK_UPGRADES =
         java.util.stream.IntStream.rangeClosed(0, 5).mapToObj(level -> ITEMS.register(
             level == 0 ? "break_upgrade_silk" : "break_upgrade_mining_" + level, () -> new BreakUpgradeItem(level))).toList();
@@ -87,15 +92,19 @@ public final class ZhiziRegistries {
         .icon(() -> new ItemStack(DISPATCHER_ITEM.get()))
         .displayItems((parameters, output) -> {
             output.accept(DISPATCHER_ITEM.get()); output.accept(LOGIC_INTERFACE_ITEM.get());
-            output.accept(cn.blockforge.zhizi.part.PanelParts.DISPATCH.get()); output.accept(cn.blockforge.zhizi.part.PanelParts.INTEGRATION.get()); output.accept(LOGIC_WRENCH.get());
+            output.accept(cn.blockforge.zhizi.part.PanelParts.DISPATCH.get()); output.accept(LOGIC_WRENCH.get());
+            if (cn.blockforge.zhizi.compat.IntegrationItems.programmingAvailable())
+                output.accept(cn.blockforge.zhizi.part.PanelParts.INTEGRATION.get());
             output.accept(cn.blockforge.zhizi.part.PanelParts.DISPLAY.get());
             BREAK_UPGRADES.forEach(upgrade -> output.accept(upgrade.get()));
+            if (!cn.blockforge.zhizi.compat.IntegrationItems.knowledgeAvailable()) return;
             COMPUTER_ITEMS.forEach((kind,item) -> {
                 if (kind != cn.blockforge.zhizi.computer.block.ComputerMachineKind.INTEGRATED_COMPUTER_NP
                     && kind != cn.blockforge.zhizi.computer.block.ComputerMachineKind.INTEGRATED_COMPUTER_BP
                     && kind != cn.blockforge.zhizi.computer.block.ComputerMachineKind.DISPLAY_PANEL) output.accept(item.get());
             });
             COMPUTER_HARDWARE.values().forEach(item -> output.accept(item.get()));
+            KNOWLEDGE_BOOKS.forEach(item -> output.accept(item.get()));
         }).build());
     private static BlockBehaviour.Properties deviceProperties() { return BlockBehaviour.Properties.of().strength(2.0F); }
     public static void register(IEventBus bus) {

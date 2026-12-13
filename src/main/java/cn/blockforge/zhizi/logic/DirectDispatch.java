@@ -81,9 +81,6 @@ final class DirectDispatch {
                         boolean orderedStatement = targetRoute != null && targetRoute.outputLine() != 0;
                         var targetFilter = output.getValue().filter();
                         if (targetFilter.equals(sourceFilter)) targetFilter = ResourceFilter.EMPTY;
-                        if (route == null && !Boolean.FALSE.equals(input.getValue().tagOutput())
-                            && sourceFilter.empty() && targetFilter.empty() && !channel.orderedOutputs()
-                            && !output.getValue().redstoneDispatch() && channel.kind() != DispatchWorkspace.ChannelKind.ENERGY) continue;
                         var to = workspace.endpoint(output.getKey());
                         if (from.equals(to)) continue;
                         var targetRule = cellConditions.get(output.getKey());

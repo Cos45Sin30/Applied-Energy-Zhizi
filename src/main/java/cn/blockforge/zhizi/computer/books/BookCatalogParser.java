@@ -77,7 +77,8 @@ public final class BookCatalogParser {
             var c = line.split("\t",-1);
             if (c.length != 9 || !c[1].matches("[a-z0-9_]{1,96}") || !seen.add(c[1]) || c[0].isBlank()
                     || c[2].isBlank() || c[2].length()>256 || Arrays.stream(c).anyMatch(v -> v.length()>512)
-                    || !Set.of("MATH","PHYSICS","ENGINEERING","BIOLOGY","PHILOSOPHY").contains(c[3]) || !Set.of("0","1","2","3").contains(c[4])
+                    || !Set.of("MATH","PHYSICS","ENGINEERING","BIOLOGY","PHILOSOPHY","CRYPTOGRAPHY","INFORMATION_THEORY").contains(c[3])
+                    || !Set.of("0","1","2","3").contains(c[4])
                     || !Set.of("true","false").contains(c[8]) || !c[3].equals(motifs.get(c[1])))
                 throw new IllegalArgumentException("catalog row " + (n+1));
             String item = resource(a.itemNamespace()+":"+c[1]);

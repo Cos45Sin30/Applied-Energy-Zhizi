@@ -192,9 +192,7 @@ public final class LogicValidator implements ProgramValidator {
         void endpoint(EndpointRef ref, ValueType resource, String path) {
             if (!LogicValues.validEndpoint(ref)) { fail(path, "INVALID_ENDPOINT"); return; }
             if (ref instanceof EndpointRef.Me me) {
-                if (resource != null && resource != ValueType.ITEM_AMOUNT && resource != ValueType.FLUID_AMOUNT_MB
-                    && resource != ValueType.ITEM_KEY && resource != ValueType.FLUID_KEY
-                    && resource != ValueType.CHEMICAL_AMOUNT && resource != ValueType.CHEMICAL_KEY) {
+                if (resource != null && !LogicValues.mainStorage(resource)) {
                     fail(path, "UNSUPPORTED_ME_RESOURCE"); return;
                 }
                 if (catalog.dispatcherId() == null) fail(path, "CURRENT_DISPATCHER_REQUIRED");

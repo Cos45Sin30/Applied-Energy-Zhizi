@@ -1,0 +1,31 @@
+# code	id	title	subject	tier	series	stage	role	joint_engineering
+ZB-01	book_crypto_caesar	凯撒密码	CRYPTOGRAPHY	0	none		none	false
+ZB-02	book_crypto_solution_caesar	凯撒密码	CRYPTOGRAPHY	0	cryptography_solution		none	false
+ZB-03	book_crypto_vigenere	维吉尼亚密码	CRYPTOGRAPHY	0	none		none	false
+ZB-04	book_crypto_solution_vigenere	维吉尼亚密码	CRYPTOGRAPHY	0	cryptography_solution		none	false
+ZB-05	book_crypto_one_time_pad	一次一密	CRYPTOGRAPHY	0	none		none	false
+ZB-06	book_crypto_solution_one_time_pad	一次一密	CRYPTOGRAPHY	0	cryptography_solution		none	false
+ZB-07	book_crypto_des	数据加密标准	CRYPTOGRAPHY	0	none		none	false
+ZB-08	book_crypto_solution_des	数据加密标准	CRYPTOGRAPHY	0	cryptography_solution		none	false
+ZB-09	book_crypto_aes	高级加密标准	CRYPTOGRAPHY	0	none		none	false
+ZB-10	book_crypto_solution_aes	高级加密标准	CRYPTOGRAPHY	0	cryptography_solution		none	false
+ZB-11	book_crypto_chacha20	ChaCha20	CRYPTOGRAPHY	0	none		none	false
+ZB-12	book_crypto_solution_chacha20	ChaCha20	CRYPTOGRAPHY	0	cryptography_solution		none	false
+ZB-13	book_crypto_rsa	RSA 公钥密码	CRYPTOGRAPHY	0	none		none	false
+ZB-14	book_crypto_solution_rsa	RSA 公钥密码	CRYPTOGRAPHY	0	cryptography_solution		none	false
+ZB-15	book_crypto_diffie_hellman	迪菲–赫尔曼密钥交换	CRYPTOGRAPHY	0	none		none	false
+ZB-16	book_crypto_solution_diffie_hellman	迪菲–赫尔曼密钥交换	CRYPTOGRAPHY	0	cryptography_solution		none	false
+ZB-17	book_crypto_elliptic_curve	椭圆曲线密码	CRYPTOGRAPHY	0	none		none	false
+ZB-18	book_crypto_solution_elliptic_curve	椭圆曲线密码	CRYPTOGRAPHY	0	cryptography_solution		none	false
+ZB-19	book_crypto_lattice	格密码	CRYPTOGRAPHY	0	none		none	false
+ZB-20	book_crypto_solution_lattice	格密码	CRYPTOGRAPHY	0	cryptography_solution		none	false
+ZB-21	book_information_entropy	信息熵	INFORMATION_THEORY	0	none		none	false
+ZB-22	book_information_self_information	自信息	INFORMATION_THEORY	0	none		none	false
+ZB-23	book_information_conditional_entropy	条件熵	INFORMATION_THEORY	0	none		none	false
+ZB-24	book_information_mutual_information	互信息	INFORMATION_THEORY	0	none		none	false
+ZB-25	book_information_relative_entropy	相对熵	INFORMATION_THEORY	0	none		none	false
+ZB-26	book_information_source_coding	信源编码	INFORMATION_THEORY	0	none		none	false
+ZB-27	book_information_channel_capacity	信道容量	INFORMATION_THEORY	0	none		none	false
+ZB-28	book_information_hamming_code	汉明码	INFORMATION_THEORY	0	none		none	false
+ZB-29	book_information_rate_distortion	率失真理论	INFORMATION_THEORY	0	none		none	false
+ZB-30	book_information_information_bottleneck	信息瓶颈	INFORMATION_THEORY	0	none		none	false

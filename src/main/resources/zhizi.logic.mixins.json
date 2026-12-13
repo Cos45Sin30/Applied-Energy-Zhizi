@@ -3,5 +3,5 @@
   "minVersion": "0.8",
   "package": "cn.blockforge.zhizi.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["ServerPlayerGameModeMiningAccess", "DispenserBehaviorAccess", "SfmLabelGunUseMixin"]
+  "mixins": ["ServerPlayerGameModeMiningAccess", "DispenserBehaviorAccess", "SfmLabelGunUseMixin", "BotaniaCapabilityOrderMixin"]
 }
