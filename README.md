@@ -38,7 +38,7 @@ With Integrated Dynamics installed, craft the Logic Integration Panel to write Z
 | --- | --- | --- | --- | --- | --- |
 | 1.21.1 | 1.12.0 | 21 | 19.2.20 | 21.1.22 | — |
 | 26.1.2 | 26.1.2 | 25 | 26.1.15-beta | 26.1.17-beta | [26.1.2](https://www.curseforge.com/minecraft/mc-mods/applied-energy-zhizi/files/10288753) |
-| 26.2 | 26.2.2 | 25 | 26.2.1-alpha | 26.2.2-alpha | — |
+| 26.2 | 26.2.2 | 25 | 26.2.1-alpha | 26.2.2-alpha | [26.2.2](https://www.curseforge.com/minecraft/mc-mods/applied-energy-zhizi/files/10289189) |
 | 26.3 | 26.3.2 | 25 | 26.3.3-alpha | 26.3.7-alpha | — |
 
 [CurseForge 下载 / Download on CurseForge](https://www.curseforge.com/minecraft/mc-mods/applied-energy-zhizi/files) · [GitHub Releases](https://github.com/Cos45Sin30/Applied-Energy-Zhizi/releases)
