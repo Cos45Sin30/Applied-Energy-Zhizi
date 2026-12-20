@@ -29,13 +29,21 @@ With Super Factory Manager installed, upload the Label Gun's device labels and p
 
 With Integrated Dynamics installed, craft the Logic Integration Panel to write Zhizi variables and rules onto Integrated Dynamics Variable Cards and read Integrated Dynamics constants. Store the card in the dispatcher and reference it in a device-and-channel cell.
 
+## 1.21.1.1 更新 / What’s new
+
+拆除误接主网的线路后，同一个合法子网可以继续连接调配器的多个面。网络启动并稳定 20 个游戏刻后，调配器会重新检查网络并解除已失效的短接警报。中英文 GuideME 教程新增 8 张标注图。
+
+After you remove an accidental link to the main network, one valid subnet can stay connected to several dispatcher faces. Once the network has booted and remained stable for 20 game ticks, the dispatcher checks the connection and clears stale warnings. The English and Chinese GuideME tutorials now include eight annotated images.
+
+[完整更新记录 / Full changelog](CHANGELOG.md)
+
 ## 下载 / Download
 
 按 Minecraft 版本选对应的 NeoForge 文件。 / Select the NeoForge file for your Minecraft version.
 
 | Minecraft | 智子 / Zhizi | Java | AE2 | GuideME |
 | --- | --- | --- | --- | --- |
-| 1.21.1 | 1.12.0 | 21 | 19.2.20 | 21.1.22 |
+| 1.21.1 | 1.21.1.1 | 21 | 19.2.20 | 21.1.22 |
 | 26.1.2 | 26.1.2 | 25 | 26.1.15-beta | 26.1.17-beta |
 | 26.2 | 26.2.2 | 25 | 26.2.1-alpha | 26.2.2-alpha |
 | 26.3 | 26.3.2 | 25 | 26.3.3-alpha | 26.3.7-alpha |

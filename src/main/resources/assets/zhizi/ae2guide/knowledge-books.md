@@ -1,17 +1,25 @@
 ---
 navigation:
-  title: Cryptography and Information Theory
+  title: Data Books and Inference
   icon: zhizi:book_crypto_elliptic_curve
-  position: 78
+  position: 72
 item_ids:
   - zhizi:book_crypto_elliptic_curve
   - zhizi:book_information_entropy
 ---
 
-# Cryptography and Information Theory
+# Data Books and Inference
 
-Install Limitism to find ten cryptography references, ten Zhizi inference topics, and ten information theory references in the Zhizi creative tab or JEI. Purple covers identify cryptography. Dark green covers identify information theory. Hover over a book to see its formula, representative contributor, summary, and subject badge.
+Books provide ingestible knowledge data for the computer network. This workflow is separate from dispatch scripts.
 
-Put a book in the Book Ingestor. The machine reads its knowledge data and returns the original book. In the Inference Accelerator, combine data for a cryptography reference with Information Entropy data to infer the corresponding Zhizi topic. JEI shows each recipe's compute cost, memory requirement, and duration.
+## 1 · Read the book entry
 
-The elliptic-curve reference uses the short Weierstrass form `y² = x³ + ax + b`. The lattice cryptography reference introduces Learning with Errors and the standardized ML-KEM. Inference books use original epigraphs attributed to Zhizi.
+Hover over a book to check its name, subject, and prerequisites. The ingestor accepts only physical books registered in the catalog. Entries for optional mods such as Limitism are hidden when those mods are absent.
+
+## 2 · Ingest data
+
+Select the target case in the ingestor and put a registered book in the input slot. After ingestion, check the case catalog for its knowledge data and take the book from the **Return** slot. If that slot is full, empty it first.
+
+## 3 · Use the display or inference device
+
+Open the case catalog on the display and drag entries into the programming grid. Check the preview before composing or running inference. A valid preview confirms the combination. Check the machine tier, hardware, and available memory before running it.

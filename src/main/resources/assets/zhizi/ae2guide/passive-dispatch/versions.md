@@ -2,26 +2,31 @@
 navigation:
   parent: passive-dispatch/index.md
   title: Versions and Integrations
-  icon: zhizi:dispatcher
+  icon: zhizi:dispatch_panel_part
   position: 40
 ---
 
 # Versions and Integrations
 
-Use the Zhizi file and the NeoForge, AE2, and GuideME versions for your Minecraft release.
+Install the Zhizi and GuideME builds matching your Minecraft version. Start with the basic wiring, item, fluid, FE, redstone, and logic tutorials.
 
-## Minecraft 1.21.1
+This project builds only for Minecraft 1.21.1. A separate worktree contains sources and build configurations for 26.1.2, 26.2 and 26.3. Each target still needs verification, and new 26.x releases remain on hold. The 26.x features below describe historical releases.
 
-Zhizi 1.12.0 uses Java 21, supports NeoForge 21.1.x patches starting at 21.1.169, and uses AE2 19.2.20. Installing SFM enables supported script imports, SFM label editing, and the Label Gun. Integrated Dynamics unlocks the Logic Integration Panel. Chemical channels use Mekanism capabilities, and main-network chemical storage requires Applied Mekanistics. See [Source and Mana](dispatcher.md) for the magic integrations available on this branch.
+## 1.21.1
 
-## Minecraft 26.1.2, 26.2, and 26.3
+Zhizi 1.21.1.1 uses Java 21 and AE2 19.2.20; it supports NeoForge 21.1.169 and later 21.1.x patches. SFM scripts and the Label Gun require SFM; AEZZ is not the primary workflow for this branch. Integrated Dynamics enables variable cards. Chemical access depends on Mekanism; main-network chemicals also require Applied Mekanistics. See [resource settings](resource-settings.md) for Source and mana.
 
-These builds use Java 25. Zhizi 26.1.2 targets Minecraft 26.1.2, Zhizi 26.2.2 targets Minecraft 26.2, and Zhizi 26.3.2 targets Minecraft 26.3.
+## Historical 26.1, 26.2, and 26.3 releases
 
-- The 26.1.2 reference setup uses NeoForge 26.1.2.130, AE2 26.1.15-beta, and GuideME 26.1.17-beta.
-- The 26.2 reference setup uses NeoForge 26.2.0.95, AE2 26.2.1-alpha, and GuideME 26.2.2-alpha.
-- The 26.3 reference setup uses NeoForge 26.3.0.119, AE2 26.3.3-alpha, and GuideME 26.3.7-alpha.
+The historical builds used Java 25 and matching NeoForge, AE2, and GuideME builds. These branches provided built-in conversion of supported SFM scripts and device labels. Integrated Dynamics was optional and enabled variable cards when present. Without SFM, users could use AEZZ. SFM was still required for external Label Gun interactions.
 
-The 26.x builds include supported SFM script import, export, and device label editing. The Label Gun and its slot require a compatible SFM version. Integrated Dynamics unlocks the Logic Integration Panel. Item, fluid, FE, redstone, and logic channels are available. The 26.x builds have Source and mana adapters for compatible versions of Ars Nouveau and Botania. No compatible combinations have been verified. Chemical routing remains unavailable.
+The historical builds included Source and mana adapters. Check the compatible mod and API versions for the target game. A channel icon alone does not prove a working transfer. Chemical routing was unavailable.
 
-Back up your world before changing Minecraft versions. Existing-world upgrades still need verification.
+| Target | Zhizi series | Status and notes |
+| --- | --- | --- |
+| Minecraft 1.21.1 | 1.21.1.1 | Current source target; Java 21 and NeoForge 21.1.x |
+| Minecraft 26.1 | 26.1.x | Historical packages available. Separate sources await verification. New releases on hold. |
+| Minecraft 26.2 | 26.2.x | Historical packages available. Separate sources await verification. New releases on hold. |
+| Minecraft 26.3 | 26.3.x | Historical packages available. Separate sources await verification. New releases on hold. |
+
+Back up a world before a major Minecraft upgrade; existing-world migration requires separate verification.

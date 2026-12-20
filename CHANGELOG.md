@@ -1,5 +1,25 @@
 # 更新记录 / Changelog
 
+## 1.21.1.1 — 2026-12-20
+
+### 中文
+
+适用于 Minecraft 1.21.1、NeoForge 21.1.x（最低 21.1.169） 和 Java 21。需要 AE2 19.2.20 和 GuideME。
+
+- 修复 ME 调配器在断开主网与子网之间的错误连线后，仍可能一直显示短接并停止调配的问题。
+- 同一个合法子网可以连接调配器的多个面。网络启动并稳定 20 个游戏刻后，调配器会重新核对连接并清除失效的短接记录。主网和子网仍然相连时，保护机制继续生效。
+- 更新中英文 GuideME 教程，补充 8 张标注图，说明子网接线、首次搬运、频道设置和无线故障排查。
+- 本次开始采用四段版本号。请在升级时移除旧版智子 JAR，避免重复加载。
+
+### English
+
+For Minecraft 1.21.1, NeoForge 21.1.169 or later in the 21.1 series, and Java 21. Requires AE2 19.2.20 and GuideME.
+
+- Fixed an ME Dispatcher issue that could keep transfers stopped after a mistaken connection between the main network and the subnet was removed.
+- A valid subnet can connect to multiple faces of one dispatcher. Once the network has booted and stayed stable for 20 game ticks, the dispatcher checks the connections and clears stale short-circuit warnings. A real connection between the main network and the subnet still stops transfers.
+- Updated the English and Chinese GuideME tutorials with eight annotated images covering subnet wiring, first transfers, channel setup, and wireless troubleshooting.
+- This release introduces four-part version numbers. Remove the previous Zhizi JAR when upgrading to avoid loading two copies.
+
 ## 1.12.0 — 2026-12-14
 
 ### 中文

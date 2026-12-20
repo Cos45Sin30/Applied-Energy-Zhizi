@@ -10,12 +10,24 @@ item_ids:
 
 # Logic Interface
 
-Mount a logic interface on the cable face adjacent to a machine or container. The machine can be placed before or after the interface. Wait for the interface to appear in the [Passive Dispatch Panel](dispatch-panel.md), then choose its device and channel cell.
+An interface connects a dispatch subnet to a machine's actual input or output face.
 
-The device starts on the contact face. You can choose another machine face or add rows for more faces. Each face can use the capabilities that the machine exposes there. A furnace, for example, accepts ingredients through the top and fuel through the sides. Check the side settings of a configurable machine if a transfer stalls.
+## 1 · Place the interface
 
-Redstone output is emitted from the contact face. A direct redstone channel relays the input strength from 0 to 15. If several sources provide a value, the strongest is used. An explicit rule can also produce a pulse.
+![A source chest, B destination barrel, C Logic Interface](zhizi:passive-dispatch/tutorial/interface.png)
 
-## SFM labels
+Mount the Logic Interface **C** on the cable facing the machine. It accesses the face it touches by default. You can place the interface before placing the machine. See [the setup example](subnet-setup.md).
 
-With SFM installed, right-click a logic interface with an empty hand to view, search, add, or remove its labels. Use the Label Gun on an interface to store its active label. If the gun already holds the same label for that position, the entry moves into the interface. You can also select saved script labels in the panel's device editor.
+## 2 · Choose an available machine face
+
+![A source and contact face, B extraction mode, C amount and retained stock](zhizi:passive-dispatch/tutorial/extract.png)
+
+Select the device icon in the panel to check direction or add face rows. Direction settings refer to the **target machine's faces**. Enable the corresponding item, fluid, or energy capability in that machine's own UI.
+
+MekMM multiblocks require their actual input/output ports. A visible machine icon does not prove that a casing face can transfer resources. Connect input and output ports separately.
+
+## 3 · Locate and label
+
+![Device list and channel cells](zhizi:passive-dispatch/tutorial/matrix.png)
+
+Double-click an icon to receive its ID, dimension, and coordinates in your private chat and briefly highlight the target. See [scripts and labels](scripts.md) for label binding. Redstone output points at the block touched by the interface.

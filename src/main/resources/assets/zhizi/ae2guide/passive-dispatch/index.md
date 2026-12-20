@@ -1,20 +1,28 @@
 ---
 navigation:
-  title: Passive Dispatch Network
+  title: Meet the Dispatch Network
   icon: zhizi:dispatch_panel_part
   position: 70
 ---
 
-# Passive Dispatch Network
+# Meet the Dispatch Network
 
-A passive dispatch network moves resources or relays redstone between devices on a dispatch subnet. Use the dispatch panel to configure it.
+New to Zhizi? Follow these three pages to move cobblestone between two containers.
 
-1. Connect one side of the [ME Dispatcher](dispatcher.md) to a powered ME network with a controller, drive, or another ME network device. Connect a different side to a separately powered subnet.
-2. Mount a [Logic Interface](logic-interface.md) on a subnet cable face that touches each machine or container you want to control.
-3. Mount a [Passive Dispatch Panel](dispatch-panel.md) on either network, then open it to configure the devices and channels.
+## 1 · Recognize the parts
 
-Keep the main network and subnet on separate cables. The logical channels in the panel organize dispatch operations. They are independent of the ME channels carried by the cable.
+![A main ME network; B separately powered subnet; C ME Dispatcher](zhizi:passive-dispatch/tutorial/network.png)
 
-See [Versions and Integrations](versions.md) for dependencies, script controls, and resources on 1.21.1 and 26.x.
+**A** is your working ME storage network. **B** connects interfaces to machines. **C**, the dispatcher, runs the transfer settings. Connect the two networks to different dispatcher faces and keep their external cables separate.
+
+## 2 · Connect the devices
+
+[Build your first subnet](subnet-setup.md). Interfaces touch the containers; the dispatch panel edits tasks.
+
+## 3 · Move your first items
+
+[Transfer cobblestone using one item channel](first-transfer.md), then explore the sections below.
+
+A **dispatch channel** groups automation settings. An **AE cable channel** is an ME connection allowance. They are separate settings.
 
 <SubPages />

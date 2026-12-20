@@ -1,39 +1,28 @@
 ---
 navigation:
   parent: passive-dispatch/index.md
-  title: Logic Integration Panel
+  title: "Logic Integration Panel: Variable Cards"
   icon: zhizi:logic_integration_panel
-  position: 40
+  position: 90
 item_ids:
   - zhizi:logic_integration_panel
   - integrateddynamics:variable
 ---
 
-# Logic Integration Panel
+# Logic Integration Panel: Variable Cards
 
-## Quick start
+Integrated Dynamics is required. Without it, ordinary channels still transfer resources. [Complete a basic transfer first](first-transfer.md).
 
-Mount the panel on a dispatch subnet cable. Right-click and choose **Variable** or **Rule**. Search the left-hand list for a value type, device read, or operator. The right pane shows the corresponding inputs. Type numbers directly or drag an item, fluid, or chemical from your inventory or JEI into a matching marking slot.
+## 1 · Encode a constant card
 
-Put a blank Integrated Dynamics variable card in the top encoding slot and select **Encode variable card**. The panel writes the Zhizi variable or rule onto the card. To edit a card, place it in the top read slot, change its values or condition, then encode it again. When a dispatcher loads, it converts the old dispatch cards in storage and keeps their channel bindings.
+Open **Variable** in the Logic Integration Panel and choose a constant type. Enter a number or drag in a resource, as appropriate. Insert an Integrated Dynamics variable card into the encoding slot and encode it.
 
-![Integration panel with a card in the reader, two comparison inputs, and shared storage](zhizi:passive-dispatch/zhizi-integration-panel.png)
+## 2 · Give the card to the dispatcher
 
-## Details
+![A channel, B device rows, C cells where you can reference a card](zhizi:passive-dispatch/tutorial/matrix.png)
 
-| Logic | Use |
-| --- | --- |
-| Constant | Enter a number, toggle a Boolean, or drop a resource to set its value. |
-| Device read | Choose a device and face. Filter items, fluids, or chemicals with a mark, or read FE or redstone strength. |
-| Comparison | Compare two values of the same type. For example, test whether a barrel contains more than 32 cobblestone. |
-| Boolean operators | AND requires both conditions, OR requires either condition, and NOT reverses one condition. |
-| Arithmetic | Add, subtract, multiply, or divide numeric values for a comparison or reference. |
-| Variable reference | Store a variable card in the selected dispatcher's variable card inventory and choose it as an input. |
+Put the encoded card in the selected dispatcher’s shared card inventory. Match channel **A** with device row **B** and open cell **C**. Drag the card to the slot in that cell. Removing the card pauses its logic. Returning the same card resumes it.
 
-A rule card or Boolean variable card can control one or more device/channel cells. Place it in the [Passive Dispatch Panel](dispatch-panel.md) variable card inventory and drag it to each cell's variable card slot. A cell runs while the condition is true. Keep the cards it references in storage too. A cell pauses if a required card or device read becomes unavailable.
+## 3 · Conditions and troubleshooting
 
-The recipe is available with Integrated Dynamics installed. Zhizi can read Boolean, integer, long, decimal, text, and nonempty item or fluid stack constants. Both panels share the 4 × 4 variable card inventory when they select the same ME Dispatcher.
-
-Place a logic processor, a dispatch panel, and a calculation processor across the middle row. Place lime dye in the upper and lower middle slots.
-
-Hover over a card to see its Integrated Dynamics constant or Zhizi logic. Reopening the same panel restores the last variable or rule category and search position.
+Open the device cell in a logic channel. Use a Boolean card as a trigger or a numeric card as a comparison input. If the cell pauses, hover over its status to check for a missing card, an unavailable device reading, or a type mismatch. Install Integrated Dynamics and its dependencies for your Minecraft version.

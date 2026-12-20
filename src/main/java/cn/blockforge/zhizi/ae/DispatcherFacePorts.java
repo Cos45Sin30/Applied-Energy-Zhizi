@@ -20,7 +20,7 @@ public final class DispatcherFacePorts {
         long candidate=Long.MIN_VALUE,since=Long.MIN_VALUE,lastRebuild=Long.MIN_VALUE,recreateAt=Long.MAX_VALUE;
         boolean withdrawn;
         IGrid observedGrid;
-        long observedSince,lastObservation=Long.MIN_VALUE;
+        long observedSince,observedRevision,lastObservation=Long.MIN_VALUE;
         Port(Direction face){this.face=face;}
         IGridNode node(){return managed==null?null:managed.getNode();}
     }
@@ -28,7 +28,7 @@ public final class DispatcherFacePorts {
     private final BooleanSupplier rebuildBudget;
     private final EnumMap<Direction,Port> ports=new EnumMap<>(Direction.class);
     private long revision,shortPairs;
-    /** External wiring may merge AE grids; retain the detected pair until physically separated. */
+    /** Retain an external splice until separation or a stable, fully audited child is proven. */
     public boolean shorted() {
         if(shortPairs!=0)return true;
         var all=Direction.values();
@@ -58,14 +58,22 @@ public final class DispatcherFacePorts {
     }
     private void observeBootedGrid(Port port,long now) {
         var grid=connected(port) && port.node().hasGridBooted()?port.node().getGrid():null;
-        if(grid!=port.observedGrid || port.lastObservation!=now-1)port.observedSince=now;
+        long auditRevision=grid==null?0:DownstreamPolicy.audit(grid).revision();
+        if(grid!=port.observedGrid || auditRevision!=port.observedRevision || port.lastObservation!=now-1)
+            port.observedSince=now;
         port.observedGrid=grid;
+        port.observedRevision=auditRevision;
         port.lastObservation=now;
     }
     private boolean confirmedSeparated(Port a,Port b,long now) {
         if(!connected(a) && confirmedUnwired(a) || !connected(b) && confirmedUnwired(b))return true;
-        return a.observedGrid!=null && b.observedGrid!=null && a.observedGrid!=b.observedGrid
-            && now-Math.max(a.observedSince,b.observedSince)>=ExecutionLimits.MODE_STABLE_TICKS;
+        if(a.observedGrid==null || b.observedGrid==null
+            || now-Math.max(a.observedSince,b.observedSince)<ExecutionLimits.MODE_STABLE_TICKS)return false;
+        if(a.observedGrid!=b.observedGrid)return true;
+        // Multiple faces may legitimately touch one child. Removing a remote main splice
+        // restores that child without splitting these two face nodes into separate grids.
+        var audit=DownstreamPolicy.audit(a.observedGrid);
+        return audit.supported() && audit.anchor().host()==host;
     }
     private void updateShorts() {
         long now=host.getLevel().getGameTime(),next=0;var all=Direction.values();
